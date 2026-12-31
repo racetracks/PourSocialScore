@@ -48,7 +48,7 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 
 ### 3.9.1.168 - Managed Communities: Asmongold rule with four sub-rules (NA PvP and PvE, Alliance and Horde); its member list is its own addon, loaded only when the rule is on
 
-- Branch: `claude/olympus-o2-split`; PR: none yet.
+- Branch: `claude/olympus-o2-split`; [PR #294](https://github.com/racetracks/PourSocialScore/pull/294).
 - What changed and why: Managed Communities: Asmongold rule with four sub-rules (NA PvP and PvE, Alliance and Horde); its member list is its own addon, loaded only when the rule is on.
   - Rule `ManagedCommunity=Asmongold` with sub-rules NA-PVP-Alliance, NA-PVE-Alliance, NA-PVP-Horde, NA-PVE-Horde; members in `PSS_Communities_Olympus` (load on demand); one shipped guild, OLYMPUS, with no members ([plan](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#4-design)).
   - Save change: upgrade step 15 (`PourSocialScore/PSS_Upgrade.lua`) turns the four sub-rules on where the rule was on; the author's OK is plan decision 9.
