@@ -168,8 +168,11 @@ jobs:
           T: ${{ secrets.SCRATCH_TOKEN }}
         run: |
           if [ -n "$T" ]; then
+            # Outside the checkout: its stored GITHUB_TOKEN header would replace $T (no scratch access).
+            sha=$(cd "$RUNNER_TEMP" && git ls-remote "https://x-access-token:$T@github.com/racetracks/Pour-Social-Score_Scratch" main | cut -f1)
+            [ -n "$sha" ] || { echo "::error::SCRATCH_TOKEN cannot read scratch: an empty sha would pin a stale saves cache"; exit 1; }
             echo "have=true" >> "$GITHUB_OUTPUT"
-            echo "sha=$(git ls-remote "https://x-access-token:$T@github.com/racetracks/Pour-Social-Score_Scratch" main | cut -f1)" >> "$GITHUB_OUTPUT"
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
           else echo "::notice::No SCRATCH_TOKEN secret: the real-save run is local only"; fi
       - name: Cache the built saves
         if: steps.t.outputs.have == 'true'
