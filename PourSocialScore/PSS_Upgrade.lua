@@ -665,7 +665,7 @@ local STEPS = {
 					local n = 0
 					for _, grp in ipairs((addon.MANAGED and addon.MANAGED.groups) or {}) do
 						if grp.subs then
-							local rules = db.builtinRules
+							local rules = type(db.builtinRules) == "table" and db.builtinRules or nil
 							local on = rules and rules[grp.id]
 							if on == nil and db.filterID then
 								for i, id in pairs(db.filterID) do
