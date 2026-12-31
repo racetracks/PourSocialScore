@@ -1,16 +1,19 @@
 -- PSS_BuildManaged.lua
 -- Builds PourSocialScore's managed / default guild lists from OlympusMute
--- SavedVariables (Olympus.lua, variable OlympusDB). Two files (3.0):
---   PourSocialScore_Communities/PSS_GuildIgnore_Managed.lua  the member lists
---     and their packed lookup buckets (the on-demand Communities addon)
+-- SavedVariables (Olympus.lua, variable OlympusDB). Two files:
+--   PSS_Communities_Olympus/PSS_Olympus_Members.lua  the member lists and
+--     their packed lookup buckets (the on-demand member addon)
 --   PourSocialScore/PSS_Communities.lua  the group descriptor the core keeps:
---     each group's rule only (3.9.0.165; the guild names and counts are read
---     from the member lists when the Communities addon loads)
+--     each group's rule, member addon and sub-rules only (the guild names and
+--     counts are read from the member lists when the member addon loads)
 --
 -- Usage (Lua 5.1, e.g. lua5.1 or luajit), from the repo root:
 --   lua PSS_BuildManaged.lua <path to Olympus.lua> [data out] [descriptor out]
 --   lua PSS_BuildManaged.lua --reindex <data file> [data out] [descriptor out]
--- The outputs default to the two files above.
+--   lua PSS_BuildManaged.lua --fixture [data out] [descriptor out]
+-- The outputs default to the two files above; --fixture writes the constant
+-- FIXTURE (several groups, sub-rules) to
+-- tools/harness/fixtures/managed-groups.lua and managed-groups-manifest.lua.
 --
 -- Every name is checked against the group's realms (REALMS): a Camelot
 -- surname stored as a realm ("First-Last") is dropped or converted
@@ -21,9 +24,10 @@
 -- lookup index, and writes the group descriptor to match. Run it after every hand
 -- merge and whenever PSS_CanonPlayer's rules change.
 --
--- One file = one influencer group. To add more groups later, run this per
--- source file and merge the `groups` entries, giving each a unique id
--- (PSSG0001, PSSG0002, ...) that is never reused.
+-- The writer takes a list of group specs { key, name, rule, filter, id, addon,
+-- subs = { { key, rule, filter, id } }, realms = { realm }, guilds =
+-- { { name, sub, members = { "Name-Realm" } } } }. Every group and sub-rule id
+-- (PSSG0001, PSSG0002, ...) is unique and never reused.
 --
 -- Members taken from each guild's census: leader, officers, top players,
 -- the reporter and every name in the officer vouch lists. Characters listed
@@ -38,12 +42,43 @@
 -- the first two bytes of the name) that the game searches with a plain
 -- find, instead of one table entry and two strings per member.
 
+local function subRule(key, id)
+	return { key = key, rule = "Managed Communities - Asmongold - " .. key, filter = "ManagedCommunity=Asmongold/" .. key, id = id }
+end
 local GROUP = {
 	key		= "olympus",
 	name = "Managed Communities - Asmongold",
 	rule = "Managed Communities - Asmongold",
-	filter = "InfluencerGuild=Olympus",
+	filter = "ManagedCommunity=Asmongold",
 	id		= "PSSG0001",
+	addon = "PSS_Communities_Olympus",
+	subs = {
+		subRule("NA-PVP-Alliance", "PSSG0002"),
+		subRule("NA-PVE-Alliance", "PSSG0003"),
+		subRule("NA-PVP-Horde", "PSSG0004"),
+		subRule("NA-PVE-Horde", "PSSG0005"),
+	},
+}
+
+-- the general test data (--fixture)
+local FIXTURE = {
+	{
+		key = GROUP.key, name = GROUP.name, rule = GROUP.rule, filter = GROUP.filter, id = GROUP.id,
+		addon = GROUP.addon, subs = GROUP.subs, realms = { "Realmone", "Realmtwo" },
+		guilds = {
+			{ name = "Olympus", sub = "NA-PVP-Alliance", members = { "Aaa-Realmone", "Bbb-Realmone" } },
+			{ name = "Hoelympus", sub = "NA-PVE-Alliance", members = { "Ddd-Realmtwo" } },
+			{ name = "Olympus Horde", sub = "NA-PVP-Horde", members = { "Ccc-Realmone" } },
+			{ name = "Olympus Pve", sub = "NA-PVE-Horde", members = { "Eee-Realmtwo" } },
+			{ name = "Olympus Old", members = { "Fff-Realmone" } },
+		},
+	},
+	{
+		key = "fixture", name = "Managed Communities - Fixture", rule = "Managed Communities - Fixture",
+		filter = "ManagedCommunity=Fixture", id = "PSSG9001", addon = "PSS_Communities_Olympus",
+		realms = { "Realmone" },
+		guilds = { { name = "Fixture Guild", members = { "Ggg-Realmone" } } },
+	},
 }
 
 -- The realms each group's names really come from, in display spelling; the
@@ -153,7 +188,8 @@ local function q(s)
 end
 local function byLower(a, b) return a:lower() < b:lower() end
 
-local DATA_OUT, MANIFEST_OUT = "PourSocialScore_Communities/PSS_GuildIgnore_Managed.lua", "PourSocialScore/PSS_Communities.lua"
+local DATA_OUT, MANIFEST_OUT = "PSS_Communities_Olympus/PSS_Olympus_Members.lua", "PourSocialScore/PSS_Communities.lua"
+local FIXTURE_DATA, FIXTURE_MANIFEST = "tools/harness/fixtures/managed-groups.lua", "tools/harness/fixtures/managed-groups-manifest.lua"
 local function save(path, lines)
 	local fh = assert(io.open(path, "wb"))
 	fh:write(table.concat(lines, "\n"), "\n")
@@ -161,7 +197,7 @@ local function save(path, lines)
 end
 
 ------------------------------------------------------------------------
--- Writer: group = { key, name, rule, filter, id }, members = { [guild] = { names } }
+-- Writer: a list of group specs (see the header)
 ------------------------------------------------------------------------
 -- On Camelot the unit APIs give "First", "Last", so names found from a unit
 -- were stored as "First-Last" (the surname as the realm). Such a name never
@@ -169,8 +205,8 @@ end
 -- group's realms, and otherwise converted to "First Last-<first realm>".
 -- Returns the fixed lists and a header note when anything changed.
 local function fixSurnames(group, members)
-	local realms = REALMS[group.key]
-	if not realms then return members end
+	local realms = group.realms
+	if not realms or #realms == 0 then return members end
 	local known, listed = {}, {}
 	for _, r in ipairs(realms) do known[r:lower()] = true end
 	local function baseOf(n) return (canonPlayer(n):match("^(.+)%-")) end
@@ -203,10 +239,21 @@ local function fixSurnames(group, members)
 	return out, ("-- Fixed %s: %d surname-as-realm names (First-Last), %d dropped as listed, %d converted to First Last-%s."):format(os.date("%Y-%m-%d"), drops + converts, drops, converts, realms[1])
 end
 
-local function write(group, members, notes, dataOut, manifestOut)
+local function headLine(group)
+	local head = ("\tkey = %s, name = %s, rule = %s, filter = %s, id = %s,"):format(q(group.key), q(group.name), q(group.rule), q(group.filter), q(group.id))
+	if group.addon then head = head .. (" addon = %s,"):format(q(group.addon)) end
+	return head
+end
+
+-- one group's addon.MANAGED_DATA block, appended to body
+local function writeGroup(group, notes, body)
+	local members, subOf = {}, {}
+	for _, g in ipairs(group.guilds) do
+		members[g.name] = g.members
+		subOf[trim(g.name):lower()] = g.sub
+	end
 	local note
 	members, note = fixSurnames(group, members)
-	notes = notes or {}
 	if note then notes[#notes + 1] = note end
 	-- guilds whose names differ only in case / outer spaces are one guild
 	-- in game (normalizeGuild), so they are merged here
@@ -249,22 +296,9 @@ local function write(group, members, notes, dataOut, manifestOut)
 		total = total + #list
 	end
 
-	local head = ("\tkey = %s, name = %s, rule = %s, filter = %s, id = %s,"):format(q(group.key), q(group.name), q(group.rule), q(group.filter), q(group.id))
-
-	-- the member lists and the index (PourSocialScore_Communities)
-	local out = {}
-	out[#out + 1] = "------------------------------------------------------------------------"
-	out[#out + 1] = "-- POUR SOCIAL SCORE - MANAGED (DEFAULT) GUILD LISTS: MEMBERS"
-	out[#out + 1] = "-- Generated by tools/PSS_BuildManaged.lua - do not edit by hand."
-	out[#out + 1] = "-- Read only in game: your changes are stored as a delta in SavedVariables."
-	out[#out + 1] = "-- Loaded on demand; the core keeps only the group descriptor (PourSocialScore/PSS_Communities.lua)."
-	for _, line in ipairs(notes) do out[#out + 1] = line end
-	out[#out + 1] = ("-- %d guilds, %d entries."):format(#gl, total)
-	out[#out + 1] = "------------------------------------------------------------------------"
-	out[#out + 1] = "local addon = PourSocialScore_NS"
-	out[#out + 1] = "addon.MANAGED_DATA = addon.MANAGED_DATA or {}"
+	local out = body
 	out[#out + 1] = ("addon.MANAGED_DATA[%s] = {"):format(q(group.key))
-	out[#out + 1] = head
+	out[#out + 1] = headLine(group)
 	-- realms: display spelling, numbered in order of first use
 	local realms, realmNo = {}, {}
 	local function realmOf(n)
@@ -282,7 +316,8 @@ local function write(group, members, notes, dataOut, manifestOut)
 	for gi, g in ipairs(gl) do
 		local packed = {}
 		for pos, n in ipairs(lists[gi]) do packed[pos] = n:match("^([^%-]+)%-") .. "-" .. realmOf(n) end
-		out[#out + 1] = ("\t\t{ name = %s, members = %s },"):format(q(g), q(table.concat(packed, "\n")))
+		local sk = subOf[trim(g):lower()]
+		out[#out + 1] = ("\t\t{ name = %s,%s members = %s },"):format(q(g), sk and (" sub = %s,"):format(q(sk)) or "", q(table.concat(packed, "\n")))
 	end
 	out[#out + 1] = "\t},"
 	-- buckets: every index key, by realm key and then the first two bytes of
@@ -323,32 +358,70 @@ local function write(group, members, notes, dataOut, manifestOut)
 	end
 	out[#out + 1] = "\t},"
 	out[#out + 1] = "}"
+	return #gl, total, dropped
+end
+
+local function write(groups, notes, dataOut, manifestOut)
+	notes = notes or {}
+	local body, guilds, total, dropped = {}, 0, 0, 0
+	for _, group in ipairs(groups) do
+		local g, t, d = writeGroup(group, notes, body)
+		guilds, total, dropped = guilds + g, total + t, dropped + d
+	end
+
+	-- the member lists and the index (the member addon)
+	local out = {}
+	out[#out + 1] = "------------------------------------------------------------------------"
+	out[#out + 1] = "-- POUR SOCIAL SCORE - MANAGED (DEFAULT) GUILD LISTS: MEMBERS"
+	out[#out + 1] = "-- Generated by tools/PSS_BuildManaged.lua - do not edit by hand."
+	out[#out + 1] = "-- Read only in game: your changes are stored as a delta in SavedVariables."
+	out[#out + 1] = "-- Loaded on demand; the core keeps only the group descriptor (PourSocialScore/PSS_Communities.lua)."
+	for _, line in ipairs(notes) do out[#out + 1] = line end
+	out[#out + 1] = ("-- %d guilds, %d entries."):format(guilds, total)
+	out[#out + 1] = "------------------------------------------------------------------------"
+	out[#out + 1] = "local addon = PourSocialScore_NS"
+	out[#out + 1] = "addon.MANAGED_DATA = addon.MANAGED_DATA or {}"
+	for _, line in ipairs(body) do out[#out + 1] = line end
 	save(dataOut or DATA_OUT, out)
 
-	-- the group descriptor (core, 3.9.0.165): only what the core needs before
-	-- the Communities addon loads (the rule on the Chat Filters tab). The guild
-	-- names and counts come from the member lists as that addon loads.
+	-- the group descriptor (core): only what the core needs before the member
+	-- addon loads (the rules on the Chat Filters tab). The guild names and
+	-- counts come from the member lists as that addon loads.
 	local man = {}
 	man[#man + 1] = "------------------------------------------------------------------------"
 	man[#man + 1] = "-- POUR SOCIAL SCORE - MANAGED (DEFAULT) GUILD LISTS: GROUP DESCRIPTORS"
 	man[#man + 1] = "-- Generated by tools/PSS_BuildManaged.lua - do not edit by hand."
-	man[#man + 1] = "-- Each group's rule only. The guilds and their members are in"
-	man[#man + 1] = "-- PourSocialScore_Communities, loaded when the group's rule is on or its"
+	man[#man + 1] = "-- Each group's rule and sub-rules only. The guilds and their members are in"
+	man[#man + 1] = "-- the group's member addon, loaded when a rule of the group is on or its"
 	man[#man + 1] = "-- guilds are needed (PSS_GuildIgnoreList.lua)."
 	man[#man + 1] = "------------------------------------------------------------------------"
 	man[#man + 1] = "local addonName, addon = ..."
 	man[#man + 1] = "addon.MANAGED = addon.MANAGED or { groups = {} }"
-	man[#man + 1] = "addon.MANAGED.groups[#addon.MANAGED.groups + 1] = {"
-	man[#man + 1] = head
-	man[#man + 1] = "}"
+	for _, group in ipairs(groups) do
+		man[#man + 1] = "addon.MANAGED.groups[#addon.MANAGED.groups + 1] = {"
+		man[#man + 1] = headLine(group)
+		if group.subs then
+			man[#man + 1] = "\tsubs = {"
+			for _, s in ipairs(group.subs) do
+				man[#man + 1] = ("\t\t{ key = %s, rule = %s, filter = %s, id = %s },"):format(q(s.key), q(s.rule), q(s.filter), q(s.id))
+			end
+			man[#man + 1] = "\t},"
+		end
+		man[#man + 1] = "}"
+	end
 	save(manifestOut or MANIFEST_OUT, man)
-	io.stderr:write(("%d guilds, %d members (%d duplicates dropped)\n"):format(#gl, total, dropped))
+	io.stderr:write(("%d guilds, %d members (%d duplicates dropped)\n"):format(guilds, total, dropped))
 end
 
 local function loadInto(path, env, ...)
 	local chunk = assert(loadfile(path))
 	setfenv(chunk, env)
 	chunk(...)
+end
+
+if arg and arg[1] == "--fixture" then
+	write(FIXTURE, nil, arg[2] or FIXTURE_DATA, arg[3] or FIXTURE_MANIFEST)
+	return
 end
 
 ------------------------------------------------------------------------
@@ -363,10 +436,10 @@ if arg and arg[1] == "--reindex" then
 	for _, d in pairs(addon.MANAGED_DATA or {}) do groups[#groups + 1] = d end
 	assert(#groups == 1, "expected one group per file")
 	local grp = groups[1]
-	local members = {}
+	local guilds = {}
 	for k, v in pairs(grp.guilds or {}) do
 		if type(k) == "string" then
-			members[k] = v						-- old format: [guild] = { names }
+			guilds[#guilds + 1] = { name = k, members = v }		-- old format: [guild] = { names }
 		else
 			local list = {}
 			if type(v.members) == "string" then	-- packed format (3.0.0-dev17)
@@ -377,15 +450,21 @@ if arg and arg[1] == "--reindex" then
 			else
 				for _, n in ipairs(v) do list[#list + 1] = n end	-- 3.0.0-dev11 to dev16
 			end
-			members[v.name] = list
+			guilds[#guilds + 1] = { name = v.name, sub = v.sub, members = list }
 		end
+	end
+	table.sort(guilds, function(x, y) return x.name < y.name end)
+	grp.guilds = guilds
+	grp.realms = REALMS[grp.key]
+	if grp.key == GROUP.key then
+		for _, f in ipairs({ "name", "rule", "filter", "id", "addon", "subs" }) do grp[f] = GROUP[f] end
 	end
 	-- keep the merge notes from the old header
 	local notes = {}
 	for line in io.lines(path) do
 		if line:match("^%-%- Merged") or line:match("^%-%- Fixed") then notes[#notes + 1] = line end
 	end
-	write(grp, members, notes, arg[3], arg[4])
+	write({ grp }, notes, arg[3], arg[4])
 	return
 end
 
@@ -442,4 +521,8 @@ local members = {}
 for g in pairs(guildNames) do members[g] = {} end
 for _, rec in pairs(guildOf) do table.insert(members[rec.guild], rec.name) end
 
-write(GROUP, members, nil, arg[2], arg[3])
+local guilds = {}
+for g, list in pairs(members) do guilds[#guilds + 1] = { name = g, members = list } end
+table.sort(guilds, function(x, y) return x.name < y.name end)
+GROUP.guilds, GROUP.realms = guilds, REALMS[GROUP.key]
+write({ GROUP }, nil, arg[2], arg[3])

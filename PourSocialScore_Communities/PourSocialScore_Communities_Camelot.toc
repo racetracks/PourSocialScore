@@ -9,5 +9,4 @@
 ## LoadOnDemand: 1
 ## Dependencies: PourSocialScore
 
-PSS_GuildIgnore_Managed.lua
 PSS_CommunityLogic.lua

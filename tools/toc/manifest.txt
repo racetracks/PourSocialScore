@@ -29,8 +29,9 @@ PourSocialScore.lua
 PSS_Options.lua
 PSS_BlizzardUI.lua
 folder PourSocialScore_Communities
-PSS_GuildIgnore_Managed.lua
 PSS_CommunityLogic.lua
+folder PSS_Communities_Olympus
+PSS_Olympus_Members.lua
 folder PourSocialScore_GUI
 PSS_Skin.lua
 PSS_Kit.lua

@@ -116,7 +116,7 @@ local seen = {}
 local bases = { addonDir }
 if coreDir ~= addonDir then bases[2] = coreDir .. "/.." end
 for _, base in ipairs(bases) do
-	local ls = io.popen('ls -d "' .. base .. '"/' .. CORE .. '_*/ "' .. base .. '"/PSS_TestKit/ 2>/dev/null')
+	local ls = io.popen('ls -d "' .. base .. '"/' .. CORE .. '_*/ "' .. base .. '"/PSS_TestKit/ "' .. base .. '"/PSS_Communities_*/ 2>/dev/null')
 	if ls then
 		for dir in ls:lines() do
 			dir = dir:gsub("/$", "")
@@ -174,9 +174,11 @@ local function load(name)
 	for _, file in ipairs(a.files) do
 		local path = a.dir .. "/" .. file
 		-- PSS_MANAGED_DATA=<file>: load that member list in place of the
-		-- shipped one (3.9.0.165 ships OLYMPUS with no members; the checks of
-		-- the member logic use tools/harness/fixtures/managed-3.9.0.163.lua)
-		if file == "PSS_GuildIgnore_Managed.lua" and os.getenv("PSS_MANAGED_DATA") then path = os.getenv("PSS_MANAGED_DATA") end
+		-- shipped one (it ships OLYMPUS with no members; the checks of the
+		-- member logic use tools/harness/fixtures/). PSS_MANAGED_MANIFEST=<file>:
+		-- the same for the core's group descriptor.
+		if file == "PSS_Olympus_Members.lua" and os.getenv("PSS_MANAGED_DATA") then path = os.getenv("PSS_MANAGED_DATA") end
+		if name == CORE and file == "PSS_Communities.lua" and os.getenv("PSS_MANAGED_MANIFEST") then path = os.getenv("PSS_MANAGED_MANIFEST") end
 		local f = assert(loadfile(path))
 		if os.getenv("PSS_MEASURE") then
 			-- the resident KB of each file as it runs (H.sizes[file]); for the budget checks

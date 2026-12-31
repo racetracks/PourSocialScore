@@ -12,7 +12,7 @@
 local addon = PourSocialScore_NS
 addon.MANAGED_DATA = addon.MANAGED_DATA or {}
 addon.MANAGED_DATA["olympus"] = {
-	key = "olympus", name = "Managed Communities - Asmongold", rule = "Managed Communities - Asmongold", filter = "InfluencerGuild=Olympus", id = "PSSG0001",
+	key = "olympus", name = "Managed Communities - Asmongold", rule = "Managed Communities - Asmongold", filter = "ManagedCommunity=Asmongold", id = "PSSG0001", addon = "PSS_Communities_Olympus",
 	-- realms[n] = realm as displayed; a member "Name-n" is Name-realms[n]
 	realms = {},
 	-- guilds[n] = { name = guild, members = "Name-realm number\n..." } (the guild list)
