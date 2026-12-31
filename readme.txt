@@ -94,18 +94,18 @@ Guild Ignore List
 * Per-guild exclusions W I G P C, and the same W I G P C on every member so
   you can opt each player in or out individually; members also get a note
 * Default guild lists (read only): groups of guilds shipped with the addon
-  (the PourSocialScore_Communities folder, loaded only when a group's rule is
-  on or you work with its members), e.g. "Managed Communities - Asmongold". Each
-  group has a guild rule of the same name on the Chat Filters tab
+  (the PourSocialScore_Communities folder, which holds each group's guilds
+  and members and is loaded only when a group's rule is on or you work with
+  its guilds), e.g. "Managed Communities - Asmongold". Each group has a
+  guild rule of the same name on the Chat Filters tab
   (InfluencerGuild=Olympus) that switches the whole group on or off - off by
   default, like every built-in filter - and a collapsible entry on the Guild
-  Ignore List with its guilds and their members. Shipped guilds can't be
-  removed; their W I G P C exclusions, Scan Fields and scans work like any
-  guild. Only your changes are saved: members your scans find that aren't
-  in the shipped list (kept in the group), shipped members you edit or that
-  have block history, and shipped members that left the guild (a mark the
-  shipped list no longer needs is removed when the lists load). The lists
-  take about 0.5 MB when loaded, nothing when off.
+  Ignore List with its guilds. The group's guild rules appear when the lists
+  first load. Shipped guilds can't be removed; their W I G P C exclusions
+  and Scan Fields work like any guild. From 3.9.1.165 the one shipped guild
+  is OLYMPUS, with no members: a guild invite naming it is declined, and
+  nobody is stored under a shipped guild (scans, /who and players you see
+  add no members). The lists take about 2 KB when loaded, nothing when off.
 * Guild Search: /who for part of a guild name and add any guilds it finds;
   everyone the search saw in a guild you add becomes a member of its rule
 * Block counters per guild and per type, with full block history
@@ -323,7 +323,7 @@ Options and Import/Export
   Import (Replace asks first).
 
 Enabled components (Options, first section)
-* Tick boxes: Addon Manager (default off), Event Logging (on), Graphics
+* Tick boxes: Addon Manager (default on from 3.9.1.167), Event Logging (on), Graphics
   Settings Exporter (off; Camelot only), Social Filtering (on), PSS Drop
   Cheapest Thing (off) and Warehouse (off). A change
   applies after a reload (it asks "Reload now?"; the row says "(after

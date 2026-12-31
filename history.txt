@@ -1,6 +1,22 @@
 POUR SOCIAL SCORE - VERSION HISTORY
 (newest first)
 
+=> 3.9.1.167 - Managed Communities cleanup for 3.9.0.164 saves; Addon Manager on by default
+
+- Managed Communities: a save that ran the 3.9.0.164 test build kept the 118 old shipped guilds, because that build had already used upgrade step 12. A new step removes them now (it changes nothing on any other save).
+- The Addon Manager is now on by default (Options, Enabled components). Event Logging was already on, and the Spyglass has no switch: it is always there.
+
+=> 3.9.1.166 - Forever: names with a surname keep their space while the realm is unknown
+
+- Forever: blocking "First Last" while the client has not given the realm name added them as "Firstlast". The space is now kept, and the realm is read again each time a name needs it, so it is added as soon as the client gives it.
+- Forever: names saved without a realm get it at the next update once the realm is known, and the upgrade report lists them; a name that lost its space cannot be repaired, so remove it and add it again as First Last-Realm.
+
+=> 3.9.1.165 - Managed Communities: Olympus only, guild list in the Communities addon
+
+- Managed Communities: the shipped list is now one guild, OLYMPUS, with no members (to be filled again later). At the first login, the upgrade removes the 118 other shipped guilds with their saved data, and removes every member from OLYMPUS; the OLYMPUS rule keeps its settings. The guild counts of removed members go with them.
+- Managed Communities: nobody is stored under a shipped guild any more (scans, /who and players you see add no members). A guild invite naming OLYMPUS is still declined while its rule is on; whispers and chat from its players are not matched.
+- Behind the scenes: the shipped guild list now lives in the PourSocialScore_Communities folder with its members; the core keeps only the rule (about 32 KB less memory at login). The OLYMPUS rule appears on the Guild Ignore List the first time the lists load (turning its rule on, or the upgrade).
+
 => 3.9.0.163 - Forever patch fixes, Spyglass and TestKit
 
 - Every change since 3.7.0.114, in one summary.

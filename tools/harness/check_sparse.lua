@@ -4,8 +4,9 @@
 --   lua5.1 tools/harness/check_sparse.lua --plant <base> <out>
 --     <base> is a fresh save (run.lua . - <base>); <out> is it with a 3.4.1.51
 --     save's data planted over it (upgrade step 9): a rule of 1600 stored
---     members (four of them with something of their own), a managed rule with
---     a found member, a shipped one, a name the key does not give, counts
+--     members (four of them with something of their own), a second rule
+--     (American Olympus, the player's own from 3.9.1.165) with a found
+--     member, a name the key does not give, counts
 --     with a total above the sum, a member with no date, a field of a newer
 --     version; two players (switches, zero counts); three custom chat filters
 --     with no id (two with the same text) with recent counts, a waiting line
@@ -58,8 +59,16 @@ end
 
 local function date(i) return os.date("!%d %b %Y %H:%M:%S", 1760000000 + i * 3600) end
 
+-- the rule the member records are planted under. Until 3.9.1.165 it was the
+-- shipped rule American Olympus; upgrade step 12 now empties every shipped
+-- rule, so the records sit under a rule of the player's own of that name
+-- (the shipped-member record cases went with the shipped members)
 local function managedRule(env)
-	return "american olympus", env.PSS_GuildsDB.guildData["american olympus"]
+	return "american olympus", { name = "American Olympus" }
+end
+local function plantRule(set, mk, mg)
+	set('PSS_GuildsDB.guildData[' .. ("%q"):format(mk) .. ']', { name = mg.name, enabled = true, ruleOrigin = "manual",
+		block = { whisper = true, partyInvite = true, guildInvite = true, partyRaid = true, world = true } })
 end
 
 local function zeros(t)
@@ -101,14 +110,13 @@ if mode == "--plant" then
 	local ms = {
 		["foundm-realm"] = { name = "Foundm-Realm", guild = mg.name, whenBlocked = date(5), _playerKey = "foundm-realm",
 			class = "MAGE", faction = "Alliance", level = 20, blockCounts = zeros({ whisper = 2, world = 1, total = 3 }) },
-		["shipx-realm"] = { name = "Shipx-Realm", guild = mg.name, whenBlocked = "Managed list", _managed = true,
-			_playerKey = "shipx-realm", note = "n" },
 		["mcodd-realm"] = { name = "McOdd-Realm", guild = "Other Guild", whenBlocked = date(6), _playerKey = "mcodd-realm" },
 		["nodate-realm"] = arg[4] ~= "unique" and { name = "Nodate-Realm", guild = mg.name, class = "ROGUE" } or nil,
 		["cnt-realm"] = { name = "Cnt-Realm", guild = mg.name, whenBlocked = date(7),
 			blockCounts = zeros({ whisper = 1, world = 3, total = 9 }) },
 		["newerf-realm"] = { name = "Newerf-Realm", guild = mg.name, whenBlocked = date(8), newerField = 5 },
 	}
+	plantRule(set, mk, mg)
 	set('PSS_GuildsDB.guildData[' .. ("%q"):format(mk) .. '].members', ms)
 	L[#L + 1] = ('PSS_GuildsDB.guildData[%q].memberCount = 6'):format(mk)
 	-- players
@@ -174,6 +182,7 @@ if mode == "--plant-camelot" then
 		["eps-zeta"] = { name = "Eps-Zeta", guild = mg.name, whenBlocked = date(6), faction = "Horde", _playerKey = "eps-zeta" },
 		["ownrealm-classicbetapvp"] = { name = "Ownrealm-Classicbetapvp", guild = mg.name, whenBlocked = date(7), faction = "Horde" },
 	}
+	plantRule(set, mk, mg)
 	set('PSS_GuildsDB.guildData[' .. ("%q"):format(mk) .. '].members', ms)
 	set("PSS_PlayersDB.list", {
 		{ name = "Hatti-Fnatt", date = "01 Oct 2026", faction = "Alliance" },
@@ -268,7 +277,7 @@ end
 
 local function members(gkey) return db.guildData[gkey] and db.guildData[gkey].members or {} end
 local function managedKey()
-	for k, g in pairs(db.guildData) do if g.managed and k == "american olympus" then return k end end
+	if db.guildData["american olympus"] then return "american olympus" end
 end
 
 if phase == "login" or phase == "again" then
@@ -298,20 +307,19 @@ if phase == "login" or phase == "again" then
 	check(M.PSS_StoreMemberCount(g) == 1500 and g.memberCount == nil, "the member count is worked out, not saved")
 	local mk = managedKey()
 	local ms, mg = members(mk), db.guildData[mk]
-	local found, ship, odd, nodate, cnt, newer = ms["foundm-realm"], ms["shipx-realm"], ms["mcodd-realm"], ms["nodate-realm"], ms["cnt-realm"], ms["newerf-realm"]
-	check(found and ship and odd and nodate and cnt and newer, "a planted member of the managed rule is gone")
+	local found, odd, nodate, cnt, newer = ms["foundm-realm"], ms["mcodd-realm"], ms["nodate-realm"], ms["cnt-realm"], ms["newerf-realm"]
+	check(found and odd and nodate and cnt and newer, "a planted member of the rule is gone")
 	check(found.name == nil and found.guild == nil and found._playerKey == nil, "a found member is not sparse")
 	check(found.blockCounts and found.blockCounts.whisper == 2 and found.blockCounts.world == 1 and found.blockCounts.partyInvite == nil and found.blockCounts.total == nil,
 		"a found member's counts are not sparse")
 	check(M.PSS_GetMemberBlockCounts(found).total == 3, "the counts total reads wrong")
-	check(ship._managed == nil and ship.whenBlocked == nil and ship.guild == nil and ship.note == "n", "a shipped member is not sparse")
-	check(M.PSS_MemberShipped(ship) == true and M.PSS_MemberWhenBlocked(ship) == "Managed list" and M.PSS_MemberGuildName(ship) == mg.name,
-		"a shipped member through the accessors (no key, no rule given)")
 	check(odd.name == "McOdd-Realm" and odd.guild == "Other Guild", "a name and a guild the key and rule do not give were dropped")
-	check(nodate.whenBlocked ~= nil and M.PSS_MemberShipped(nodate) == false, "a found member with no date was not stamped")
+	-- (stamping a member with no date is for managed rules only, and those
+	-- keep no members from 3.9.1.165; in the player's own rule it stays found)
+	check(M.PSS_MemberShipped(nodate) == false, "a member with no date reads as shipped")
 	check(cnt.blockCounts.total == 9 and History.CountTotal(cnt.blockCounts) == 9, "a total above the sum of the types was lost")
 	check(newer.newerField == 5, "a field of a newer version was dropped")
-	check(M.PSS_GuildMemberCount(mg, mk) >= 5, "the managed rule's member count")
+	check(M.PSS_GuildMemberCount(mg, mk) >= 5, "the rule's member count")
 	-- players
 	local pa, pb = db.playerData["pa-realm"], db.playerData["pb-realm"]
 	check(pa.partyInvitesBlocked == false and pa.whispersBlocked == nil and pa.guildInvitesBlocked == nil and pa.channelsBlocked == nil, "player switches")

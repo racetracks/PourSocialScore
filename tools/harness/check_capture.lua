@@ -51,8 +51,9 @@ M.PSS_RemoveGuildNow(M.PSS_NormalizeGuild("Capture Guild"))
 check(count(UNIT) == 0 and count(WHO) == 0, "events left registered after the rule went")
 
 -- a shipped list switched on, then off
-local gk
-for _, g in pairs(PourSocialScoreDB.guildData or {}) do if g.managed then gk = g.managed break end end
+-- (3.9.1.165: a fresh save has no shipped rule until the lists load, so the
+-- group comes from the core's descriptors)
+local gk = next(M.PSS_ManagedGroups())
 if gk then
 	M.PSS_SetManagedGroupActive(gk, true)
 	check(count(UNIT) == #UNIT and count(WHO) == #WHO, "events not registered with a shipped list on")

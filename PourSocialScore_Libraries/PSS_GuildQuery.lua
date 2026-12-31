@@ -89,10 +89,14 @@ local function collectGuilds(into)
 			end
 		end
 	end
-	-- a group left with no guilds is not shown
+	-- a group left with no guilds is not shown, unless it is a shipped group:
+	-- its guild rules appear only when the Communities lists first load
+	-- (3.9.1.165), so until then it shows with no guilds
+	local shipped = M.PSS_ManagedGroups and M.PSS_ManagedGroups() or {}
 	for k, items in pairs(groups) do
-		if #items == 0 then groups[k] = nil end
+		if #items == 0 and not shipped[k] then groups[k] = nil end
 	end
+	for k in pairs(shipped) do groups[k] = groups[k] or {} end
 end
 
 -- Sorts items in place; ties by guild name A-Z, then key.

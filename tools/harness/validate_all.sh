@@ -127,7 +127,7 @@ for v in 2.0.1 2.0.8 2.0.17 2.0.18 2.0.19 2.0.22 2.0.35 2.0.36 2.0.37 2.0.38 2.0
 	section "$v removals" || continue
 	src=${TMPDIR:-/tmp}/pss-validate-$v/after-login2.lua
 	for ph in forget1 forget2; do
-		out=$(PSS_PHASE=$ph lua5.1 "$here/run.lua" . "$src" "$work/forget-$v-$ph.lua" "$here/check_forget.lua" 2>&1 | grep -v '^|cff')
+		out=$(PSS_PHASE=$ph PSS_MANAGED_DATA="$here/fixtures/managed-3.9.0.163.lua" lua5.1 "$here/run.lua" . "$src" "$work/forget-$v-$ph.lua" "$here/check_forget.lua" 2>&1 | grep -v '^|cff')
 		echo "$out"
 		echo "$out" | grep -q "PASS $ph" || fail=1
 		src=$work/forget-$v-$ph.lua
@@ -141,7 +141,7 @@ for v in 2.0.18 2.0.19 2.0.22 2.0.35 2.0.36 2.0.37 2.0.38 2.0.39 2.0.40 2.0.41 2
 	PSS_TIME=$t0 PSS_EXPECT="$work/expect-gr-$v.lua" \
 		lua5.1 "$here/run.lua" "$work/src-$v" - "$work/sv-gr-$v.lua" "$here/make_guildrule.lua" | grep '^made' || fail=1
 	tm=$(lua5.1 -e "print(dofile('$work/expect-gr-$v.lua').time)")
-	out=$(PSS_TIME=$((tm + 3600)) PSS_EXPECT="$work/expect-gr-$v.lua" \
+	out=$(PSS_TIME=$((tm + 3600)) PSS_EXPECT="$work/expect-gr-$v.lua" PSS_MANAGED_DATA="$here/fixtures/managed-3.9.0.163.lua" \
 		lua5.1 "$here/run.lua" . "$work/sv-gr-$v.lua" "$work/sv-gr-$v-after.lua" "$here/check_guildrule.lua" 2>&1 | grep -v '^|cff')
 	echo "$out"
 	echo "$out" | grep -q "PASS guild rule" || fail=1
@@ -452,23 +452,34 @@ echo "$co3" | grep -q "$note" && { echo "FAIL cutover: the note without an old f
 fi
 
 # shipped guild lists on demand (3.0): PourSocialScore_Communities loads
-# only when the rule is on or members are needed
+# only when the rule is on or members are needed. 3.9.0.165 ships OLYMPUS
+# with no members, so the member logic runs on the 3.9.0.163 list
+# (PSS_MANAGED_DATA, run.lua) and the shipped list has its own check.
+managed_fixture="$here/fixtures/managed-3.9.0.163.lua"
 if section "Communities on demand"; then
-out=$(lua5.1 "$here/run.lua" . - - "$here/check_communities.lua" 2>&1 | grep -v '^|cff')
+out=$(PSS_MANAGED_DATA="$managed_fixture" lua5.1 "$here/run.lua" . - - "$here/check_communities.lua" 2>&1 | grep -v '^|cff')
 echo "$out"
 echo "$out" | grep -q "PASS communities" || fail=1
-out=$(lua5.1 "$here/run.lua" . - - "$here/check_communities_seen.lua" 2>&1 | grep -v '^|cff')
+out=$(PSS_MANAGED_DATA="$managed_fixture" lua5.1 "$here/run.lua" . - - "$here/check_communities_seen.lua" 2>&1 | grep -v '^|cff')
 echo "$out"
 echo "$out" | grep -q "PASS communities seen" || fail=1
-out=$(lua5.1 "$here/run.lua" . - - "$here/check_seam.lua" 2>&1 | grep -v '^|cff')
+out=$(PSS_MANAGED_DATA="$managed_fixture" lua5.1 "$here/run.lua" . - - "$here/check_seam.lua" 2>&1 | grep -v '^|cff')
 echo "$out"
 echo "$out" | grep -q "PASS seam" || fail=1
+out=$(lua5.1 "$here/run.lua" . "$here/fixtures/managed_retire_sv.lua" - "$here/check_communities_shipped.lua" 2>&1 | grep -v '^|cff')
+echo "$out"
+echo "$out" | grep -q "PASS communities shipped" || fail=1
+# the same save left at step 12 by the 3.9.0.164 test build: step 14 removes the guilds (3.9.1.167)
+sed 's/step = 11, version = "3.9.0.163"/step = 12, version = "3.9.0.164"/' "$here/fixtures/managed_retire_sv.lua" > "$work/managed-164.lua"
+out=$(lua5.1 "$here/run.lua" . "$work/managed-164.lua" - "$here/check_communities_shipped.lua" 2>&1 | grep -v '^|cff')
+echo "$out" | sed 's/^PASS communities shipped$/PASS communities shipped (a 3.9.0.164 save)/'
+echo "$out" | grep -q "PASS communities shipped" || fail=1
 fi
 
 # packed lists (3.0 Step 5.1): the same members as the unpacked dev16 list
 if section "packed lists"; then
 git show ba5483a:PourSocialScore_Communities/PSS_GuildIgnore_Managed.lua > "$work/managed-dev16.lua"
-out=$(PSS_OLD_MANAGED="$work/managed-dev16.lua" lua5.1 "$here/run.lua" . - - "$here/check_packed.lua" 2>&1 | grep -v '^|cff')
+out=$(PSS_MANAGED_DATA="$managed_fixture" PSS_OLD_MANAGED="$work/managed-dev16.lua" lua5.1 "$here/run.lua" . - - "$here/check_packed.lua" 2>&1 | grep -v '^|cff')
 echo "$out" | grep -E "PASS|FAIL"
 echo "$out" | grep -q "PASS packed" || fail=1
 fi
@@ -498,6 +509,12 @@ splitsaves=; full && splitsaves="$work/sv-2.0.1.lua $work/sv-2.0.40.lua $work/sv
 # (2.0-layout saves only: a 3.x save already has PSS_OptionsDB, and the
 # old build cannot read it)
 [ -n "$PSS_REAL_SAVES" ] && splitsaves="$splitsaves $(find -L "$PSS_REAL_SAVES/" -name 'PourSocialScore.lua' -exec grep -L '^PSS_OptionsDB = ' {} +)"
+# (3.9.1.165: the shipped guild rules, their members and the members' counts
+# (and their notes) are gone by design, upgrade step 12; only the player's own guild rules are
+# compared here, and check_real.lua checks their members on the real saves)
+ownonly() { awk -F= '$1 == "N guildRulesShipped" { s = $2; next } $1 == "N guildRules" { r = $2; next }
+	$1 == "N membersShown" || $1 == "N membersStored" || $1 == "N memberNotes" || $1 ~ /^N memberCounts/ { next } { print }
+	END { print "N ownGuildRules=" r - s }'; }
 for sv in $splitsaves; do
 	# (optionsSet: dev12 saved every option; since 3.0.0-dev16 only changed
 	# ones are saved, and optionsChanged is the count compared. leftMarks:
@@ -511,16 +528,16 @@ for sv in $splitsaves; do
 	# names now counts on its own, surname_stored.lua)
 	drop=$((196 - $(lua5.1 "$here/surname_stored.lua" "$work/managed-pre-n3.lua" "$sv")))
 	lua5.1 "$here/run.lua" "$work/src-prev" "$sv" - "$here/dump_counts.lua" 2>&1 | grep '^N ' | grep -v "^N optionsSet=\|^N kept\|^N logLines\|^N stats24h" |
-		awk -F= -v drop=$drop '$1 == "N membersShown" { print $1 "=" $2 - drop; next } { print }' > "$work/split-a.txt"
+		awk -F= -v drop=$drop '$1 == "N membersShown" { print $1 "=" $2 - drop; next } { print }' | ownonly > "$work/split-a.txt"
 	lua5.1 "$here/run.lua" . "$sv" "$work/split-1.lua" "$here/dump_counts.lua" > "$work/split-b.txt" 2>&1
 	lua5.1 "$here/run.lua" . "$work/split-1.lua" - "$here/dump_counts.lua" > "$work/split-c.txt" 2>&1
-	if [ -s "$work/split-a.txt" ] && grep '^N ' "$work/split-b.txt" | grep -v '^N leftMarks=\|^N kept\|^N logLines' | diff "$work/split-a.txt" - > /dev/null &&
-		grep '^N ' "$work/split-c.txt" | grep -v '^N leftMarks=\|^N kept\|^N logLines' | diff "$work/split-a.txt" - > /dev/null &&
+	if [ -s "$work/split-a.txt" ] && grep '^N ' "$work/split-b.txt" | grep -v '^N leftMarks=\|^N kept\|^N logLines' | ownonly | diff "$work/split-a.txt" - > /dev/null &&
+		grep '^N ' "$work/split-c.txt" | grep -v '^N leftMarks=\|^N kept\|^N logLines' | ownonly | diff "$work/split-a.txt" - > /dev/null &&
 		[ "$(grep -c 'Saved data moved to PourSocialScore_Options' "$work/split-b.txt")" = 1 ] &&
 		[ "$(grep -c 'Saved data moved to PourSocialScore_Logging' "$work/split-b.txt")" -le 1 ] && ! grep -q 'Saved data moved' "$work/split-c.txt"; then
 		echo "PASS split ($sv)"
 	else
-		grep '^N ' "$work/split-b.txt" | grep -v '^N leftMarks=' | diff "$work/split-a.txt" -
+		grep '^N ' "$work/split-b.txt" | grep -v '^N leftMarks=\|^N kept\|^N logLines' | ownonly | diff "$work/split-a.txt" -
 		echo "FAIL split on $sv"; fail=1
 	fi
 done
@@ -651,7 +668,8 @@ lua5.1 "$here/strip_undo.lua" "$work/sp-1.lua" "$work/sp-1s.lua"; lua5.1 "$here/
 cmp -s "$work/sp-1s.lua" "$work/sp-2s.lua" && ! grep -q "Upgrading your saved data" "$work/sp-2.out" || { echo "FAIL sparse: a second login changed the save or reported"; fail=1; }
 lua5.1 "$here/check_sparse.lua" --after "$work/sp-1.lua" ids || fail=1
 lua5.1 tools/check_schema.lua --saves "$work/sp-1.lua" "$work/sp-2.lua" || fail=1
-# Camelot
+# Camelot (the shipped names come from the 3.9.0.163 member list, 3.9.1.165)
+export PSS_MANAGED_DATA="$managed_fixture"
 PSS_CAMELOT=1 PSS_PHASE=names PSS_NOTE="$work/cam-names.txt" lua5.1 "$here/run.lua" . - - "$here/check_sparse.lua" > /dev/null 2>&1
 lua5.1 "$here/check_sparse.lua" --plant-camelot "$work/sp-base.lua" "$work/cam-names.txt" "$work/cam-plant.lua" > /dev/null || fail=1
 ship=$(head -1 "$work/cam-names.txt")
@@ -669,6 +687,7 @@ out=$(PSS_SHIPPED="$ship" PSS_CAMELOT=1 PSS_PHASE=camelot lua5.1 "$here/run.lua"
 echo "$out" | grep -q "PASS sparse camelot" || { echo "$out"; echo "FAIL camelot: the repaired save"; fail=1; }
 out=$(PSS_PHASE=camelot lua5.1 "$here/run.lua" . "$work/cam-plant.lua" - "$here/check_sparse.lua" 2>&1 | grep -v '^|cff')
 echo "$out" | grep -q "PASS sparse camelot" || { echo "$out"; echo "FAIL camelot: a Retail save was repaired"; fail=1; }
+unset PSS_MANAGED_DATA
 fi
 # every save: the same through the accessors as another build (core uplift S3).
 # Opt-in (PSS_SPARSE_AS=<git ref>, for a change to the saved layout): it asserts
@@ -802,7 +821,7 @@ for ver in 3.4.1.99 3.4.1.46; do
 $(PSS_PHASE=check PSS_LOGIN_OUT="$work/fw-1.out" PSS_FW_EXPORT="$work/fw-export.txt" lua5.1 "$here/run.lua" . "$work/fw-1.lua" "$work/fw-2-$ver.lua" "$here/check_forward.lua" 2>&1 | grep -v '^|cff')
 $(lua5.1 "$here/check_forward.lua" "$work/fw-2-$ver.lua" 2>&1)"
 	echo "$out" | grep -E "PASS|FAIL"
-	for p in plant check after; do echo "$out" | grep -q "PASS forward $p" || fail=1; done
+	for p in plant check after; do echo "$out" | grep -q "PASS forward $p" || { echo "FAIL forward $p ($ver): no PASS line"; echo "$out" | grep -E "^lua5\.1: " | head -3; fail=1; }; done
 done
 rm -rf "$work/src-3.4.0.29"; mkdir -p "$work/src-3.4.0.29"
 git archive 149625b | tar -x -C "$work/src-3.4.0.29"
@@ -848,6 +867,7 @@ if [ -n "$PSS_REAL_SAVES" ]; then
 		$fe lua5.1 "$here/run.lua" . "$sv" "$work/real-1.lua" "$here/check_real.lua" | grep -v '^|cff' || fail=1
 		$fe lua5.1 "$here/run.lua" . "$work/real-1.lua" "$work/real-2.lua" "$here/check_real.lua" | grep -v '^|cff' || fail=1
 		$fe lua5.1 "$here/check_real.lua" "$sv" "$work/real-2.lua" || fail=1
+		out=$(lua5.1 "$here/check_managed_real.lua" "$sv" "$work/real-2.lua"); echo "$out"; echo "$out" | grep -q '^PASS' || fail=1
 		$fe lua5.1 "$here/run.lua" . "$work/real-2.lua" - "$here/check_validate.lua" | grep -v '^|cff' || fail=1
 		out=$($fe lua5.1 "$here/run.lua" . "$sv" - "$here/check_names.lua" 2>&1 | grep -v '^|cff')
 		echo "$out" | grep -E "names:|PASS|FAIL"

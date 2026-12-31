@@ -7,7 +7,8 @@ local function check(ok, msg) if not ok then print("FAIL validate: " .. msg) fai
 local r = M.PSS_Validate()
 for _, p in ipairs(r.problems) do print("problem: " .. p) end
 check(#r.problems == 0, "the loaded save has problems")
-check(r.n.guildRules > 0 and r.n.filters > 0, "nothing counted")
+-- (3.9.1.165: a fresh save has no guild rule until the shipped lists load)
+check(r.n.filters > 0, "nothing counted")
 
 -- read only: a second run gives the same numbers
 local again = M.PSS_Validate()

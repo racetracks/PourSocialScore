@@ -80,7 +80,10 @@ local function kept(t, k, merged)
 	return false
 end
 for k, n in pairs(a.rules) do
-	if b.rules[k] == nil then fail("rule lost: " .. k)
+	-- a managed guild rule: upgrade step 12 (3.9.1.165) retires or empties it
+	-- on purpose; check_managed_real.lua checks what is left
+	if a.managed[k] ~= nil then
+	elseif b.rules[k] == nil then fail("rule lost: " .. k)
 	elseif b.rules[k] < n then
 		local lost = 0
 		if forever and type(a.members) == "table" and type(a.members[k]) == "table" then

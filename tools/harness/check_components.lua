@@ -33,7 +33,8 @@ local function hooksOn(target) local n = 0 for _, h in ipairs(H.hooks) do if h.t
 local phases = {}
 
 function phases.defaults()
-	check(not M.PSS_On("addons") and not M.PSS_On("gfx") and M.PSS_On("logging") and M.PSS_On("filtering"), "the four defaults")
+	-- (3.9.1.167: the Addon Manager is on by default, the author)
+	check(M.PSS_On("addons") and not M.PSS_On("gfx") and M.PSS_On("logging") and M.PSS_On("filtering"), "the four defaults")
 	check(PSS_OptionsDB.useAddons == nil and PSS_OptionsDB.useGfx == nil and PSS_OptionsDB.useLogging == nil and PSS_OptionsDB.useFiltering == nil, "a default was saved")
 	check(not M.PSS_ComponentPending("addons"), "pending at login")
 end
@@ -56,11 +57,11 @@ function phases.options()
 	M.PSS_SetOpt("useFiltering", "global", true)
 	check(PSS_OptionsDB.useFiltering == nil, "the default is not saved")
 	-- a change waits for a reload
-	M.PSS_SetOpt("useAddons", "global", true)
-	check(PSS_OptionsDB.useAddons == true and M.PSS_ComponentPending("addons") and not M.PSS_On("addons"), "a change applies after a reload")
+	M.PSS_SetOpt("useAddons", "global", false)
+	check(PSS_OptionsDB.useAddons == false and M.PSS_ComponentPending("addons") and M.PSS_On("addons"), "a change applies after a reload")
 	local _, n2 = M.PSS_OptGate(M.PSS_OPTION_REG.useAddons)
 	check(n2:find("(after reload)", 1, true), "the row says so: " .. n2)
-	M.PSS_SetOpt("useAddons", "global", false)
+	M.PSS_SetOpt("useAddons", "global", true)
 	check(PSS_OptionsDB.useAddons == nil and not M.PSS_ComponentPending("addons"), "back to the default")
 	-- the window row: a tick asks "Reload now?"
 	SlashCmdList["PSS"]("gui")
@@ -72,7 +73,7 @@ function phases.options()
 	local row
 	for _, it in ipairs(page.groups[1].items) do if it.o.key == "useAddons" then row = it.row end end
 	check(row and row.check, "no Addon Manager row")
-	row.check:SetChecked(true)
+	row.check:SetChecked(false)
 	row.check._scripts.OnClick(row.check)
 	local cf = _G.PSS_Confirm
 	check(cf and cf:IsShown() and cf.text:GetText():find("Reload now?", 1, true), "no reload question")
@@ -84,7 +85,7 @@ function phases.options()
 		cf.accept._scripts.OnClick(cf.accept)
 	end
 	check(H.reloads == before + 1, "Reload did not reload")
-	row.check:SetChecked(false)
+	row.check:SetChecked(true)
 	row.check._scripts.OnClick(row.check)
 	-- Event Logging: unticking asks first (OK / Cancel); Cancel leaves it on, OK turns it off and asks to reload
 	local lrow

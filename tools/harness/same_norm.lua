@@ -51,6 +51,50 @@ for _, holder in ipairs({ "PourSocialScoreDB", "PSS_PlayersDB" }) do
 	if type(t) == "table" and type(t.upgrade) == "table" then t.upgrade.step = nil t.upgrade.at = nil t.upgrade.undo = nil t.upgrade.fail = nil end
 end
 if type(env.PourSocialScoreDB) == "table" then env.PourSocialScoreDB.pssHot = nil end
+-- PSS_NORM_NO_MANAGED=1 (wh_realsaves.sh, 3.9.1.165): the managed guild rules
+-- are left out (upgrade step 12 retires them on purpose; check_managed_real.lua
+-- checks what is left of them), so every other guild rule is still compared
+if os.getenv("PSS_NORM_NO_MANAGED") == "1" then
+	-- the Addon Manager is on by default from 3.9.1.167, so a build before it
+	-- saves useAddons = true where this one saves nothing: the same setting
+	if type(env.PSS_OptionsDB) == "table" and env.PSS_OptionsDB.useAddons == true then env.PSS_OptionsDB.useAddons = nil end
+	local gone = {}
+	for _, holder in ipairs({ "PourSocialScoreDB", "PSS_GuildsDB" }) do
+		local gd = type(env[holder]) == "table" and env[holder].guildData
+		for k, g in pairs(type(gd) == "table" and gd or {}) do
+			if type(g) == "table" and g.managed then gd[k] = nil; gone[k] = true end
+		end
+	end
+	-- and what M.PSS_RemoveGuild forgets with the rule: counts under
+	-- "G:<key>" anywhere (recent buckets, day totals) and the kept lines of
+	-- members (gk = <key>; the gk alone for a member of another rule, as
+	-- History keeps those lines). Whatever names no rule left is dropped on both
+	-- sides, as the branch may have removed it (or left it to the Logging
+	-- addon) while the other build still has the rule
+	local present, member = {}, {}
+	for _, holder in ipairs({ "PourSocialScoreDB", "PSS_GuildsDB" }) do
+		local gd = type(env[holder]) == "table" and env[holder].guildData
+		for k, g in pairs(type(gd) == "table" and gd or {}) do
+			present[k] = true
+			for mk in pairs(type(g) == "table" and type(g.members) == "table" and g.members or {}) do member["g:" .. mk] = true end
+		end
+	end
+	local seen = {}
+	local function strip(t)
+		if seen[t] then return end
+		seen[t] = true
+		for k, v in pairs(t) do
+			if type(k) == "string" and k:sub(1, 2) == "G:" and not present[k:sub(3)] then t[k] = nil
+			elseif type(v) == "table" then
+				-- (lines of a member still on another rule stay, without the gk)
+				if type(v.gk) == "string" and not present[v.gk] then
+					if member[k] then v.gk = nil else t[k] = nil end
+				else strip(v) end
+			end
+		end
+	end
+	for _, t in pairs(env) do if type(t) == "table" then strip(t) end end
+end
 if type(env.PSS_LoggingDB) == "table" then env.PSS_LoggingDB.pss = nil end
 
 local names = {}

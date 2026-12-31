@@ -236,7 +236,7 @@ local function CheckGroupForIgnored()
 		-- O(1) lookups on the raw name (every list); the display name is
 		-- only built for a player who is actually listed
 		if type(name) == "string" and not M.PSS_IsSecret(name) and name ~= "" and M.PSS_PersonListed(name) then
-			name = M.Proper(M.addServer(name))
+			name = M.PSS_ProperPlayer(name)
 			if M.hasGroupWarning(name) == 0 then doWarn = true end
 			inGroup[#inGroup + 1] = name
 		end

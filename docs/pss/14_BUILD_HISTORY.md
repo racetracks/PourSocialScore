@@ -39,10 +39,63 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 | E1 / E9 One step per PR and per session | The Shaman Stormstrike macro, 3.8.0.147, added to PR #270 (3.8.0.145, 3.8.0.146) as its own build and commit. The author, 2026-11-10, this session (scratch `temp/2026/11/10/09-04-54-Tue-tender-knuth-moxuz4/prompts/03.md`): "Same PR #270" |
 | E1 / E9 One step per PR and per session | The red real-saves job ([issue #268](https://github.com/racetracks/PourSocialScore/issues/268)) in one build, 3.8.0.150: cards 1, 2, 3 and 5, each proven by its own check. The author, 2026-11-10, approved the cards for one build (scratch [prompt 05](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/11/10/14-52-09-Tue-great-sagan-6nl0he/prompts/05.md)) |
 | E1 / E9 One step per PR and per session | The nil realm name at load fix (PSS failed to start after a Forever client patch) folded into build 3.9.0.162. The author, 2026-11-21: "can you merge the changes into that build" |
+| E1 / E9 One step per PR and per session | The 3.9.0.164 save cleanup and the Addon Manager default, 3.9.1.167, added to PR #292 (3.9.1.165, 3.9.1.166) as their own build and commit, proven by `check_communities_shipped` on a 3.9.0.164 save and `components_phases.sh`. The author, 2026-12-31 ([prompt 08](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/08.md)): "yes", with the defaults ask |
+| E1 / E9 One step per PR and per session | The Forever surname fix, 3.9.1.166, added to PR #292 (3.9.1.165) as its own build and commit, proven by `check_realm_never.lua`. The author, 2026-12-31 ([prompt 05](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/05.md), [prompt 06](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/06.md)): "include in this build, you can increment it to 166" |
 | E1 / E9 One step per PR and per session | 3.9.0.163 released on PR #291 with 3.9.0.162, pre-release old-save test waived. The author, 2026-11-21: "pr this and call it a full release"; "I don't need to test because I have a radical direction change proposal coming. pr it call it a release" (`TASK.md:8-9`, release session) |
 
 ## Builds
 <!-- builds: newest first; tools/build_history.py roll writes here -->
+
+### 3.9.1.167 - Managed Communities cleanup for 3.9.0.164 saves; Addon Manager on by default
+
+- Branch: `claude/busy-euler-jjork2`; [PR #292](https://github.com/racetracks/PourSocialScore/pull/292), with 3.9.1.165 and 3.9.1.166 (combined builds row above).
+- What changed and why: the author, 2026-12-31 ([prompt 07](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/07.md), [prompt 08](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/08.md)): the old guilds were still listed after 3.9.1.166. The 3.9.0.164 test zip had its own upgrade step 12 (members only), so the author's save was at step 12 and skipped the removal.
+  - Upgrade step 14 (`PourSocialScore/PSS_Upgrade.lua`): `M.PSS_RetireManagedGuilds` once more; on a save step 12 already cleaned it finds nothing and prints nothing.
+  - `useAddons` defaults to on (`PourSocialScore/PSS_Options.lua`); `useLogging` was on already; the Spyglass has no component switch.
+- Docs updated: `docs/pss/06_STATUS_AND_NEXT.md`, `docs/pss/01_HANDOVER.md`, `docs/pss/07_HARNESS.md`, `readme.txt`, `history.txt`, this entry.
+- Tests run: `check_communities_shipped` on the planted save at 3.9.0.164's step 12 (fails 3 on 3.9.1.166, passes; run by `validate_all.sh`); `components_phases.sh` with the new default (all pass); validate_all 2589 pass: the same failures as main apart from the real-save `names` count, and the Warehouse real-save compare once `same_norm.lua` reads `useAddons = true` as the default (25 of 25 the same); check_rules clean.
+- Not shown by the simulation: the author's own 3.9.0.164 save (not on scratch).
+- In-game checks: in PR #292 (the old guilds gone after the update; the AddOns tab there on a fresh profile).
+
+### 3.9.1.166 (from 06 Now)
+
+**3.9.1.166, Forever: names with a surname keep their space while the realm is unknown (branch `claude/busy-euler-jjork2`, PR #292, with 3.9.1.165):** a "First Last" name keeps its space while the realm is unknown (`M.PSS_ProperPlayer`), the realm is read again when a name needs it, realm-less names get the realm at an update and upgrade step 13 lists them. 3.9.1.165 (Managed Communities: OLYMPUS only, empty, guild list in `PourSocialScore_Communities`, upgrade step 12) rides in the same PR. The details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
+
+### 3.9.1.166 - Forever: names with a surname keep their space while the realm is unknown
+
+- Branch: `claude/busy-euler-jjork2`; [PR #292](https://github.com/racetracks/PourSocialScore/pull/292), with 3.9.1.165 (combined builds row above).
+- What changed and why: the author, 2026-12-31 ([prompt 05](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/05.md), [prompt 06](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/06.md)): blocking someone gave "firstnamelastname"; include the fix in this build. Cause: the 3.9.0.163 known issue, the realm unknown after login on the patched Forever client, so `M.addServer` adds no realm and `M.Proper` drops the spaces of a name with no "-".
+  - `M.Proper(name, "name")` keeps single spaces in a name with no realm; `M.PSS_ProperPlayer` (`PourSocialScore/PSS_Globals.lua`) replaces every `M.Proper(M.addServer(...))` of a player name (core and Libraries).
+  - `M.addServer` reads the realm again while it is unknown; `M.PSS_ReadIdentity` also tries `GetNormalizedRealmName` and `UnitFullName("player")`.
+  - `M.PSS_TidyPlayerData` (upgrade step 1, at every update): a listed name with no realm gets the realm once it is known, its record moved to the key chat matches (before, the tidy removed that record).
+  - Upgrade step 13 (Forever only, no change of its own): the report lists the names saved without a realm (`UPG_NO_REALM`), to add again if they had a surname.
+- Docs updated: `docs/pss/06_STATUS_AND_NEXT.md`, `docs/pss/07_HARNESS.md`, `history.txt`, this entry.
+- Tests run: `check_realm_never.lua` (`PSS_REALM_LATE=never`, Forever): 5 fails on 3.9.1.165, passes; a planted save with "Bobsmith" gets "Bobsmith-Classicbetapvp" with its record and the report line; validate_all branch 2588 pass / 24 fail, main 2565 / 21: the same set apart from the Warehouse `TST-p147` slice timing and the real-save `names` count (and the step count in `check_communities_shipped`, fixed after the run); check_rules clean.
+- Not shown by the simulation: when the Forever client gives the realm name, and through which API.
+- In-game checks: in PR #292 (Forever: /pss add First Last and a right-click block keep the space).
+
+### 3.9.1.165 (from 06 Now)
+
+**3.9.1.165, Managed Communities: Olympus only, guild list in the Communities addon (branch `claude/busy-euler-jjork2`, PR #292):** the shipped managed list is one guild, OLYMPUS, with no members; the guild list moved from the core into `PourSocialScore_Communities` (the core keeps the group descriptor only); upgrade step 12 removes the other 118 shipped guild rules and every stored member of a managed rule; nothing captures into managed rules. Replaces the unpushed 3.9.0.164 (its zip is on scratch; its code was never in this repo). The details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
+
+### 3.9.1.165 - Managed Communities: Olympus only, guild list in the Communities addon
+
+- Branch: `claude/busy-euler-jjork2`; [PR #292](https://github.com/racetracks/PourSocialScore/pull/292).
+- What changed and why: the author, 2026-12-31 ([prompt 03](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/03.md), answers 1 to 4 recommended in [prompt 04](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/04.md)): OLYMPUS is the only shipped managed guild, with no members, to be filled later; the managed members and the logic that can move go into `PourSocialScore_Communities`.
+  - Data: `PourSocialScore_Communities/PSS_GuildIgnore_Managed.lua` holds one guild, OLYMPUS, no members (written by `tools/PSS_BuildManaged.lua --reindex`); `PourSocialScore/PSS_Communities.lua` is the group descriptor only (no guild list; 33.94 KB to 1.83 KB resident, measured with `loadfile` and `collectgarbage`).
+  - Logic moved to `PourSocialScore_Communities/PSS_CommunityLogic.lua`: the guild list is added to the core's descriptors as the addon loads; `P.EnsureRules` (was core `ensureManagedRules`, now run each time the lists load); `P.Retire` (new). Core `PourSocialScore/PSS_GuildIgnoreList.lua` keeps thin wrappers (`M.PSS_EnsureManagedRules`, new `M.PSS_RetireManagedGuilds`) and asks the lists before saying a managed rule is shipped.
+  - Upgrade step 12 (`PourSocialScore/PSS_Upgrade.lua`): when the save has a managed rule, the lists load once; managed rules no longer shipped go through `M.PSS_RemoveGuild` (all their saved data), the shipped one keeps its settings but loses its stored members and marks; a rule of an unknown group is kept. Report lines `UPG_managed_retired`, `UPG_managed_members`.
+  - No capture into managed rules (from 3.9.0.164): `M.PSS_UpdateGuildMember` returns nil for them, units seen store nothing, a guild invite naming a managed guild is decided on a record that is not saved.
+  - Guilds tab (`PourSocialScore_Libraries/PSS_GuildQuery.lua`): a shipped group shows with no guilds until its rules first appear.
+  - Version line 3.9.1 (a fix after the full release 3.9.0.163, baseline F4); build 165 because 3.9.0.164 took build 164 (its zip is on scratch; its code was never pushed).
+- Docs updated: `docs/pss/06_STATUS_AND_NEXT.md`, `docs/pss/01_HANDOVER.md`, `docs/pss/07_HARNESS.md`, `readme.txt`, `history.txt`, this entry; scratch code map (`documents/code-map/`: generated 14 to 16, and the managed rows of 04 and 09).
+- Tests run: `check_communities_shipped` (fails 6 on main, passes), `check_managed_real` on every real save, the Communities checks with the 3.9.0.163 fixture; validate_all branch 2588 pass / 23 fail, main 2565 / 21, the same set apart from the Spyglass `segcost` timing and the real-save `names` count (both fail on main too); check_rules clean; tui_compare: fewer Guilds rows only (PR #292).
+- Not shown by the simulation: the real AddOns load order and LoadAddOn timing at the upgrade login; the guild invite window closing; chat and combat lockdown timing.
+- In-game checks: the list in PR #292 (upgrade report line, OLYMPUS only and empty, invite declined, nothing captured, own rules unchanged).
+
+### 3.9.0.163 (from 06 Now)
+
+**3.9.0.163, Forever patch fixes, Spyglass and TestKit (branch `claude/amazing-bardeen-uhjhue`, PR #291):** the full release of everything since 3.7.0.114 on PR #291 (notes: top section of `history.txt`; pre-release old-save test waived by the author, 2026-11-21); the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
 
 ### 3.9.0.163 - Forever patch fixes, Spyglass and TestKit
 
@@ -95,103 +148,9 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 - Not shown by the simulation: the run list and detail pane in the real client; string import on Forever and TBC.
 - In-game checks: CHK-00265 (Forever and TBC, `example.txt`); UX items TK-UX-02 to TK-UX-05, TK-UX-13, TK-UX-17.
 
-### 3.9.0.159 (from 06 Now)
-
-**3.9.0.159, PSS TestKit shell and R158 fixes (branch `claude/inspiring-brown-p46z1p`, PR #285):** PSS TestKit shell (kit window `/pss test`, package TK.1), developer filter (`devMode`, off by default) and the R158 deferred fixes; no change for players; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
-
-### 3.9.0.159 - PSS TestKit shell and R158 fixes
-
-- Branch: `claude/inspiring-brown-p46z1p`; [PR #285](https://github.com/racetracks/PourSocialScore/pull/285).
-- What changed and why: the developer filter (`/pss` developer folders hidden unless `devMode`, K159a and K159b); the new package folder `PSS_TestKit/` (TOCs, `PSS_TK_Bus.lua`, `PSS_TK_Window.lua`, `PSS_TK_Text.lua`, manifest entry, K159c and K159d) with version line TK.1 in `PSS_TestKit/history.txt` and `versions.json` `packages`; `tools/harness/check_testkit.lua` (K159e); R158 deferred fixes (K159r). Card DEC-00501 (new saved option `devMode`).
-- Docs updated: `docs/pss/06_STATUS_AND_NEXT.md`, `docs/pss/07_HARNESS.md`, scratch code map `06_Architecture.md` and `00_Changelog.md`, scratch `05_Detailed_Design.md` (addon-helper).
-- Tests run: `sh tools/check_rules.sh`, `sh tools/harness/validate_all.sh`, `lua5.1 tools/harness/check_testkit.lua` (see the PR).
-- Not shown by the simulation: the kit window's look and the AddOns list filter in the real client.
-- In-game checks: CHK-00260, CHK-00261, CHK-00262 (Forever and TBC; Retail CHK-00260 and CHK-00261); UX items TK-UX-01, TK-UX-15.
-
-### 3.9.0.158 (from 06 Now)
-
-**3.9.0.158, Reusable release workflow (branch `claude/ecstatic-davinci-xf8l4x`, PR #284):** reusable release workflow; core dry run `push dry-run ok`, notes identical; no player change; R158 deferred fixes (session CONTEXT.md D11) go to 3.9.0.159 (the author, yes); details in `docs/pss/14_BUILD_HISTORY.md`.
-
-### 3.9.0.158 - Reusable release workflow
-
-- Branch: `claude/ecstatic-davinci-xf8l4x`; [PR #284](https://github.com/racetracks/PourSocialScore/pull/284).
-- What changed and why: releases are built by one shared workflow, `.github/workflows/package-release.yml:1` (jobs resolve, build, mirror), called by `.github/workflows/release.yml:21`; notes by `tools/packaging/notes.sh:1`; `dry_run` input; guard G7 in `tools/packaging/check_manifest.py:2`. Core dry run `push dry-run ok`, notes identical. No player change.
-- Docs updated: `docs/pss/05_RELEASE.md`, `docs/pss/06_STATUS_AND_NEXT.md`, scratch code map `06_Architecture.md` and `00_Changelog.md`.
-- Deferred: R158 fixes (session CONTEXT.md D11) go to 3.9.0.159.
-- Tests run: `check_rules.sh` and `validate_all.sh` (see the PR).
-- Not shown by the simulation: nothing; no game behaviour changes.
-- In-game checks: (written in the PR)
-
-### 3.9.0.157 (from 06 Now)
-
-**3.9.0.157, Glob migration (branch `claude/elegant-goodall-pd96ub`, PR #283):** glob migration: the build tools take the addon folder list from the manifest (`folders.py`); dry-run proof 0 differ; no player change; details in `docs/pss/14_BUILD_HISTORY.md`.
-
-### 3.9.0.157 - Glob migration
-
-- Branch: `claude/elegant-goodall-pd96ub`; PR: [#283](https://github.com/racetracks/PourSocialScore/pull/283).
-- What changed and why: the build tools (`host_build.sh`, `check_rules.sh`, `check_layers.lua`, `versions.py`, `release.yml`) take the addon folder list from `folders.py` instead of a `PourSocialScore*` glob; dry-run proof 0 differ. No player change.
-- Docs updated: `docs/pss/05_RELEASE.md`, `docs/pss/06_STATUS_AND_NEXT.md`, scratch code map `06_Architecture.md` and `00_Changelog.md`.
-- Tests run: `check_rules.sh` and `validate_all.sh` (see the PR).
-- Not shown by the simulation: nothing; no game behaviour changes.
-- In-game checks: none.
-
-### 3.9.0.156 (from 06 Now)
-
-**3.9.0.156, Packaging manifest and guards (branch `claude/dreamy-cray-7yfryn`, PR #282):** addon folder manifest, folder script, guards; no player change; details in `docs/pss/14_BUILD_HISTORY.md`.
-
-### 3.9.0.156 - Packaging manifest and guards
-
-- Branch: `claude/dreamy-cray-7yfryn`; [PR #282](https://github.com/racetracks/PourSocialScore/pull/282).
-- What changed and why: one manifest (`tools/packaging/addons.json`), a folder script (`folders.py`) and guards G1 to G6, G8, G10 (`check_manifest.py`) in the rules check; new folders start `PSS_` (P6). No player change.
-- Docs updated: `docs/pss/05_RELEASE.md` (Packaging manifest), `docs/pss/02_RULES.md` (P6 row), `docs/pss/06_STATUS_AND_NEXT.md`, scratch code map `06_Architecture.md` and `00_Changelog.md`.
-- Tests run: `check_rules.sh` and `validate_all.sh` (see the PR).
-- Not shown by the simulation: nothing; no game behaviour changes.
-- In-game checks: none.
-
-### 3.9.0.155 (from 06 Now)
-
-**3.9.0.155, Journal monitors (branch `claude/wonderful-cannon-zwshli`, PR #279):** Journal monitors: vendor and repair, basic monitors, auction houses (hooks and adapters in the build history), fuzz and gold fixes; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
-
-### 3.9.0.155 - Journal monitors
-
-- Branch: `claude/wonderful-cannon-zwshli`; [PR #279](https://github.com/racetracks/PourSocialScore/pull/279).
-- Rows: J2G3: seal rule and visible gold, 11 gold phases; J2D1a, J2D1b: Dark tick tests then fix in `PSS_Skin.lua`, `PSS_Kit.lua`; J2RB: real-save check `jrnoffbytes`; J2IL: warehouse auctions without item link (`whauc`); J2O2: string-table warm-up in `ix_measure.lua`; J2W: trigger rows, manifest order; J2S: stubs `wh_stub.lua`; J2X: fixture events `jrn_day.lua`; J2A: `PSS_JrnMon1.lua` vendor and repair; J2B: `PSS_JrnMonBasic.lua` basic monitors; J2C: `PSS_JrnAh.lua` auction houses; J2XF, J2CF: fuzz starts the rows and takes the baseline first; J2CR: auction house phases and mutants; J2BC: COD mail copper.
-- Hooks installed (post-hooks, `DEC-00411`): `C_Container.UseContainerItem`, `BuyMerchantItem`, `BuybackItem`, `C_Container.ContainerRefundItemPurchase`, `RepairAllItems`, `SendMail`, `TakeInboxMoney`, `TakeInboxItem`, `AutoLootMailItem`, `TakeTaxiNode`, `BuyTrainerService` and the auction post calls the client has. Adapters: Retail modern (version detection only); Forever modern; TBC legacy.
-- Tests: `jrn_phases.sh` all areas incl. `mon1`, `monbasic`, `ah`, `fuzz` PASS retail, forever, tbc; mutants 42/42 killed; `validate_all.sh` 1735 checks, 0 failed; real saves `jrnoffbytes` 21 PASS, 0 FAIL.
-- In-game (Client, Looks): CHK-00151, CHK-00153 Forever (once more with both restriction consoles), any; CHK-00152 Forever, any; CHK-00252 Forever, MCD; plus step 6: check `C_Container.GetContainerItemPurchase*` (unverified API); step 7: check `GetMerchantItemInfo` price and quantity (unverified API); step 8: check the loot money slot quantity read as copper (unverified API); step 9: check `GetTrainerServiceCost` (unverified API); step 10: check `QUEST_LOOT_RECEIVED` arriving before `QUEST_TURNED_IN` (unverified API).
-- Docs updated: `docs/pss/14_BUILD_HISTORY.md`, `docs/pss/06_STATUS_AND_NEXT.md`, `history.txt`, `versions.json`, TOCs.
-
-### 3.9.0.155 (from 06 Now)
-
-**3.9.0.155, Journal monitors (branch `claude/wonderful-cannon-zwshli`, [PR #279](https://github.com/racetracks/PourSocialScore/pull/279)):** what changed, in one line; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
-
-### 3.9.0.155 - Journal monitors
-
-- Branch: `claude/wonderful-cannon-zwshli`; [PR #279](https://github.com/racetracks/PourSocialScore/pull/279).
-- What changed and why: (written in the PR)
-- Docs updated: (written in the PR)
-- Tests run: (written in the PR)
-- Not shown by the simulation: (written in the PR)
-- In-game checks: (written in the PR)
-
-### 3.9.0.154 (from 06 Now)
-
-**3.9.0.154, Journal data (branch `claude/zealous-brown-c4kxdk`, PR #278):** Journal data: capabilities, Journal option, journal index and warehouse history (rows J1H to J1W); the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`); known issue: the ix budgetfiles gate charges Lua's string-table doubling to whichever file crosses it (A10 REPORT, open issue).
-
-### 3.9.0.154 - Journal data
-
-- Branch: `claude/zealous-brown-c4kxdk`; [PR #278](https://github.com/racetracks/PourSocialScore/pull/278).
-- Rows: J1H: harness `jrn_phases.sh`, `check_jrn.lua`; J1F: fixture `jrn_day.lua`, 23 lines; J1T: two new libraries `PSS_JrnIx.lua`, `PSS_WhHist.lua`, Options rows, Schema; J1C: capabilities in `PSS_Flavour.lua`; J1D: `M.PSS_OptCapOn`, `M.PSS_OptSetBool`, refusal and hidden rows; J1I: journal index `PSS_JrnIx.lua`; J1W: warehouse history `PSS_WhHist.lua`, `PSS_WhStore.lua`, `PSS_Money.lua`, `PSS_Seg.lua`.
-- Tests: `jrn_phases.sh` PASS retail, forever, tbc for areas caps, opts, index, whh (real: Retail SKIP); mutants caps 6/6, opts 3/3, index 3/3, whh 3/3.
-- In-game (Client, Looks): CHK-00210 Forever, TBC, MCD; CHK-00211 Forever, TBC, any; CHK-00154 Forever, TBC, any; CHK-00250 Forever, TBC, any (confirmation only; Retail: load and version detection only); CHK-00251 dropped (DEC-00456).
-- J1X1 (Q1, D19): the 4 Retail-only caps and options `jrnMonitorCrafting`, `jrnMonitorTradingPost`, `jrnMonitorTokens`, `jrnMonitorMissions` dropped (flv memory gate 2 KB).
-- J1X2 to J1X5 (Q2 to Q4, D22, D23): check expectations changed: components label `Journal`, ixlist 25, options count only cap-on rows, lazyWorld removes the real `jrn` and `whh` before planting (`tools/harness/check_ix.lua:2067`).
-- The whh trigger rows `whh.net`, `whh.logout` register once in `M.PSS_WhStartMore` with the Journal on (`PourSocialScore_Libraries/PSS_WhHist.lua`).
-- J1X6: `PSS_DataDictCheck` (PourSocialScore_Libraries/PSS_IxCatalog.lua:100-108) makes no per-field key string; PSS_IxCfg.lua 80.78 to 16.78 KB (string-table doubling, REPORT.md)
-- Known issue: the ix budgetfiles gate charges Lua's string-table doubling to whichever file crosses it (A10 REPORT, open issue).
-- Docs updated: `docs/pss/02_RULES.md` (section 3 Warehouse bullet, section 10.3 journal monitors bullet), `docs/pss/14_BUILD_HISTORY.md`, `docs/pss/06_STATUS_AND_NEXT.md`, `history.txt`, `versions.json`, TOCs.; `history.txt`; scratch `16_02_Data_Dictionary.md`
-
 ## Older history
+- 3.9.0.158 to 3.9.0.159: [`reference/14_build-history-3.9.0.158-to-3.9.0.159.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.0.158-to-3.9.0.159.md)
+- 3.9.0.154 to 3.9.0.157: [`reference/14_build-history-3.9.0.154-to-3.9.0.157.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.0.154-to-3.9.0.157.md)
 - 3.8.0.150 to 3.8.0.153: [`reference/14_build-history-3.8.0.150-to-3.8.0.153.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.8.0.150-to-3.8.0.153.md)
 - 3.8.0.145 to 3.8.0.149: [`reference/14_build-history-3.8.0.145-to-3.8.0.149.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.8.0.145-to-3.8.0.149.md)
 - 3.8.0.142 to 3.8.0.144: [`reference/14_build-history-3.8.0.142-to-3.8.0.144.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.8.0.142-to-3.8.0.144.md)
@@ -207,6 +166,8 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 ## Changelog
 | Date | Reference | Change |
 | --- | --- | --- |
+| 2026-12-31 | 3.9.1.167, branch claude/busy-euler-jjork2 | entries 3.9.0.158 to 3.9.0.159 moved word for word to `reference/14_build-history-3.9.0.158-to-3.9.0.159.md` (size cap) |
+| 2026-12-31 | 3.9.1.165, branch claude/busy-euler-jjork2 | entries 3.9.0.154 to 3.9.0.157 moved word for word to `reference/14_build-history-3.9.0.154-to-3.9.0.157.md` (size cap) |
 | 2026-11-13 | this file | entries 3.8.0.145 to 3.8.0.149 moved word for word to `reference/14_build-history-3.8.0.145-to-3.8.0.149.md` (size cap after merging PR #277 into 3.9.0.154) |
 | 2026-10-20 | REF-15-00-00-Tue-pensive-davinci-osy66a-A11 | entries 3.8.0.119 to 3.8.0.124 moved word for word to `reference/14_build-history-3.8.0.119-to-3.8.0.124.md` (size cap) |
 | 2026-10-29 | REF-00-27-50-Thu-ccr-0503e1ee-d9m6t2-A09 | entries 3.8.0.133 to 3.8.0.137 moved word for word to `reference/14_build-history-3.8.0.133-to-3.8.0.137.md` (size cap) |

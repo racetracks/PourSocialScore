@@ -174,7 +174,7 @@ end
 ------------------------------------------------------------------------
 local function SenderEntry(name)
 	if type(name) ~= "string" or name == "" or name == UNKNOWN then return nil end
-	return M.Proper(M.addServer(name))
+	return M.PSS_ProperPlayer(name)
 end
 
 function M.PSS_SenderMenu(name)

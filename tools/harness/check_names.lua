@@ -68,7 +68,9 @@ local n, bad = 0, 0
 for s in pairs(strings) do
 	n = n + 1
 	-- strings Proper would read as a name (the old display errors on none)
-	local okOld, dOld = pcall(oldDisplay, s)
+	-- a control character (a filter text saved with its newline, 3.9.0.155 save) is trimmed by the display
+	-- today and was kept by the old one; the keys below still compare the string as saved
+	local okOld, dOld = pcall(oldDisplay, s:find("%c") and M.trim(s) or s)
 	local d, k, c = M.PSS_NormName(s)
 	local same = M.PSS_NormalizePlayer(s) == oldNormalize(s) and M.PSS_CanonPlayer(s) == oldCanon(s)
 		and k == oldNormalize(s) and c == oldCanon(s)

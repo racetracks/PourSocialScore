@@ -349,7 +349,7 @@ stub.blizzList = blizzList
 
 function stub.Fire(event, ...)
 	if event == "IGNORELIST_UPDATE" then blizzList.visible = true end
-	if event == "ADDON_LOADED" and (...) == "PourSocialScore" then stub.realmLate = false end
+	if event == "ADDON_LOADED" and (...) == "PourSocialScore" and os.getenv("PSS_REALM_LATE") ~= "never" then stub.realmLate = false end
 	local list = {}
 	for f in pairs(eventFrames) do
 		if f._events[event] then list[#list + 1] = f end
@@ -498,7 +498,11 @@ function IsEncounterInProgress() return false end
 function UnitIsDeadOrGhost() return false end
 function UnitAffectingCombat() return false end
 function UnitName(u) if u == "player" then return "Tester", nil end return nil end
-function UnitFullName(u) if u == "player" then return "Tester", "Realm" end return nil end
+function UnitFullName(u)
+	if u ~= "player" then return nil end
+	if stub.realmLate then return "Tester", nil end	-- PSS_REALM_LATE=never: no realm from any API
+	return "Tester", "Realm"
+end
 function GetUnitName(u) if u == "player" then return "Tester" end return nil end
 function UnitGUID(u) if u == "player" then return "Player-1-0001" end return nil end
 function UnitExists() return false end
@@ -515,13 +519,14 @@ end
 function UnitRace() return "Human", "Human" end
 -- the Forever client (PSS_FLAVOUR=forever or PSS_CAMELOT=1; interface 16001, realm ClassicBetaPvP)
 local camelot = flavour == "forever"
--- PSS_REALM_LATE=nil|empty: the realm name is nil or "" until the first ADDON_LOADED, as on a patched Forever client
+-- PSS_REALM_LATE=nil|empty: the realm name is nil or "" until the first ADDON_LOADED, as on a patched Forever client;
+-- never: "" until a script sets stub.realmLate = false (3.9.1.166, the realm known only after login)
 local realmLateMode = os.getenv("PSS_REALM_LATE")
 if realmLateMode then stub.realmLate = true end
 local function realmNow()
 	if stub.realmLate then
 		PSS_STUB_REALM_LATE_READS = (PSS_STUB_REALM_LATE_READS or 0) + 1
-		if realmLateMode == "empty" then return "" end
+		if realmLateMode == "empty" or realmLateMode == "never" then return "" end
 		return nil
 	end
 	return FL.realm

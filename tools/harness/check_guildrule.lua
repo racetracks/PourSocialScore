@@ -5,6 +5,10 @@
 --   * new blocks count on the guild only
 --   * the rule switched off stops its guilds blocking, the shipped members
 --     and the ones found in game; switched on again they block again
+--   * 3.9.1.165 (upgrade step 12): a managed rule keeps no stored member, so
+--     the member found in game and its counts are gone after the upgrade
+--     (run with PSS_MANAGED_DATA set to the 3.9.0.163 member list, so the
+--     guild is still shipped and its shipped members still block)
 --   * no guild discovery from mouseover or nameplates in combat
 local expect = dofile(assert(os.getenv("PSS_EXPECT")))
 local db = PourSocialScoreDB
@@ -30,7 +34,8 @@ local i = M.PSS_ManagedGroupFilterIndex("olympus")
 eq("filter total", tonumber(db.filterTotal) or 0, expect.oldFilterTotal - expect.oldRuleCount)
 eq("filter 24h", S.Last24("filter").total, 0)
 eq("rule count", tonumber(db.filterCount[i]) or 0, 0)
-eq("guild total", M.PSS_GetGuildBlockCounts().total, expect.guild)
+eq("guild total (the found member's counts went with it)", M.PSS_GetGuildBlockCounts().total, 0)
+eq("found member removed by step 12", next(db.guildData[expect.gkey].members or {}), nil)
 local tagged = 0
 M.PSS_History.Each(function(h) if h.r ~= nil then tagged = tagged + 1 end end)
 eq("lines with a rule tag", tagged, 0)
@@ -63,9 +68,9 @@ eq("shipped lists loaded at login", C_AddOns.IsAddOnLoaded("PourSocialScore_Comm
 local data = PourSocialScore_NS.MANAGED_DATA and PourSocialScore_NS.MANAGED_DATA.olympus
 local shipped = data and M.PSS_ShippedNames(M.PSS_NormalizeGuild(data.guilds[1].name))[1]
 local gBefore, fBefore = S.Session("guild").total, S.Session("filter").total
-eq("rule on: found member blocked", whisper("Olyfound-Realm"), true)
+eq("rule on: removed found member not blocked", whisper("Olyfound-Realm"), false)
 eq("rule on: shipped member blocked", whisper(shipped), true)
-eq("guild session", S.Session("guild").total - gBefore, 2)
+eq("guild session", S.Session("guild").total - gBefore, 1)
 eq("filter session", S.Session("filter").total - fBefore, 0)
 eq("filter total after", tonumber(db.filterTotal) or 0, expect.oldFilterTotal - expect.oldRuleCount)
 eq("rule count after", tonumber(db.filterCount[i]) or 0, 0)
@@ -75,7 +80,7 @@ M.PSS_SetFilterActive(i, false)
 eq("rule off: found member", whisper("Olyfound-Realm"), false)
 eq("rule off: shipped member", whisper(shipped), false)
 M.PSS_SetFilterActive(i, true)
-eq("rule on again: found member", whisper("Olyfound-Realm"), true)
+eq("rule on again: removed found member", whisper("Olyfound-Realm"), false)
 eq("rule on again: shipped member", whisper(shipped), true)
 
 -- no mouseover / nameplate discovery in combat

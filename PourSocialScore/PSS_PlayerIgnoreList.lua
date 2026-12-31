@@ -295,11 +295,11 @@ local function hasIgnored (name)
 
 	local result = 0
 
-	name = M.Proper(M.addServer(name))
+	name = M.PSS_ProperPlayer(name)
 
 	for count = 1, C_FriendList.GetNumIgnores() do
 
-		if name == M.Proper(M.addServer(C_FriendList.GetIgnoreName(count))) then
+		if name == M.PSS_ProperPlayer(C_FriendList.GetIgnoreName(count)) then
 			result = count
 
 			break
@@ -464,7 +464,7 @@ local function blizzardNames()
 		local raw = C_FriendList.GetIgnoreName(i)
 		if type(raw) == "string" and not M.PSS_IsSecret(raw) and raw ~= "" then
 			local short = M.removeServer(raw, true)
-			if short ~= "" and short ~= _G.UNKNOWN then t[#t + 1] = M.Proper(M.addServer(raw)) end
+			if short ~= "" and short ~= _G.UNKNOWN then t[#t + 1] = M.PSS_ProperPlayer(raw) end
 		end
 	end
 	return t
@@ -486,7 +486,7 @@ function M.PSS_SetBlizzardIgnore(name, on)
 	local p = ensurePlayer(name)
 	if not p then return false end
 	on = on == true
-	local full = M.Proper(M.addServer(name))
+	local full = M.PSS_ProperPlayer(name)
 	local idx = hasIgnored(full)
 	if on then
 		if idx == 0 then
@@ -603,7 +603,7 @@ function M.SyncIgnoreList (silent)
 				local tmp = M.removeServer(name, true)
 
 				if (tmp ~= "") and (tmp ~= _G.UNKNOWN) then
-					name = M.Proper(M.addServer(C_FriendList.GetIgnoreName(count)))
+					name = M.PSS_ProperPlayer(C_FriendList.GetIgnoreName(count))
 
 					if M.hasGlobalIgnored(name) == 0 then
 						added = added + 1
@@ -650,7 +650,7 @@ function M.SyncIgnoreList (silent)
 			local short = M.removeServer(rawName, true)
 
 			if short ~= "" and short ~= _G.UNKNOWN then
-				local name		= M.Proper(M.addServer(rawName))
+				local name		= M.PSS_ProperPlayer(rawName)
 				local globIdx = M.hasGlobalIgnored(name)
 
 				if globIdx == 0 then
@@ -693,7 +693,7 @@ function M.SyncIgnoreList (silent)
 
 			if (list[key].kind or "player") == "player" and getSyncValue(key) < maxSyncTries then
 
-				local name = M.Proper(M.addServer(value))
+				local name = M.PSS_ProperPlayer(value)
 				local rec = M.PSS_GetPlayerRecord(name)
 
 				if rec and rec.blizzardIgnore == true and hasIgnored(name) == 0 then
@@ -853,7 +853,7 @@ M.PSS_AddIgnore = function(name, noNote, exactName)
 		end
 	end
 
-	name		= M.Proper(M.addServer(name))
+	name		= M.PSS_ProperPlayer(name)
 
 	local tmp = M.removeServer(name, true)
 	if (tmp == "") or (tmp == _G.UNKNOWN) then return end
@@ -898,7 +898,7 @@ function M.PSS_AddPlayer(name, note, days, unit)
 	name = name:gsub('^%s*"?', ""):gsub('"?%s*$', ""):gsub("%s+", " ")
 	if name == "" then return end
 	M.PSS_AddIgnore(name, true, true)	-- the whole text is the name (spaces allowed)
-	local full = M.Proper(M.addServer(name))
+	local full = M.PSS_ProperPlayer(name)
 	local idx = M.hasGlobalIgnored(full)
 	if idx and idx > 0 then
 		if type(note) == "string" and note ~= "" then M.PSS_SetEntryNote(idx, note) end
@@ -980,7 +980,7 @@ M.PSS_DelIgnore = function(idxpos, isPSS, quiet)
 		return
 	end
 
-	name = M.Proper(M.addServer(name))
+	name = M.PSS_ProperPlayer(name)
 	if index == 0 then index = M.hasGlobalIgnored(name) end
 
 	if index > 0 then
@@ -1012,7 +1012,7 @@ M.PSS_AddOrDelIgnore = function(name)
 		return
 	end
 
-	name = M.Proper(M.addServer(name))
+	name = M.PSS_ProperPlayer(name)
 
 	if M.removeServer(name, true) == _G.UNKNOWN then return end
 
@@ -1055,7 +1055,7 @@ end
 -- and keeps their note, unless they are ticked "Also on Blizzard's ignore list".
 local function addFromBlizzard(name)
 	if not V.PSS_Loaded or type(name) ~= "string" or M.PSS_IsSecret(name) or name == "" then return end
-	local full = M.Proper(M.addServer(M.PSS_FixUnitName(name)))
+	local full = M.PSS_ProperPlayer(M.PSS_FixUnitName(name))
 	local short = M.removeServer(full, true)
 	if short == "" or short == _G.UNKNOWN then return end
 	if M.PSS_PlayerDisplayName() == full then return end
@@ -1114,8 +1114,8 @@ end
 local function removeFromBlizzard(name, full)
 	if not V.PSS_Loaded or type(name) ~= "string" or M.PSS_IsSecret(name) or name == "" then return end
 	-- "First-Last" from a unit menu, or as it was stored before 3.4.1.33
-	local index = M.hasGlobalIgnored(M.Proper(M.addServer(full or M.PSS_FixUnitName(name))))
-	if index == 0 then index = M.hasGlobalIgnored(M.Proper(M.addServer(name))) end
+	local index = M.hasGlobalIgnored(M.PSS_ProperPlayer(full or M.PSS_FixUnitName(name)))
+	if index == 0 then index = M.hasGlobalIgnored(M.PSS_ProperPlayer(name)) end
 	if index > 0 then
 		RemoveFromList(index)
 		M.Events.Fire("PLAYERS_CHANGED", true)
@@ -1235,7 +1235,7 @@ M.AddOrDelServer = function (sName)
 
 	else
 
-		sName = M.Proper(sName)
+		sName = M.Proper(sName, "name")	-- "First Last" keeps its space (3.9.1.166)
 
 		local sIndex = hasServerIgnored(sName)
 
@@ -1341,9 +1341,37 @@ local EMPTY_FIELDS = { "guildWhenBlocked", "currentGuild", "lastBlockedInvite", 
 -- Player Ignore List is removed (left by builds before 2.0.43; one on a
 -- built-in guild list stays blocked there first), and the records that stay
 -- lose the fields above. Returns the number of records removed.
+-- names saved with no realm while it was unknown (Forever client patch):
+-- once the realm is known they get it, and their record moves to the key
+-- chat matches (3.9.1.166). Returns the names given a realm.
+local function addMissingRealms(db)
+	local fixed = {}
+	local realm = M.PSS_OwnRealm and M.PSS_OwnRealm() or ""
+	if realm == "" then return fixed end
+	for _, e in ipairs(db.list or {}) do
+		local name = e.name
+		if (e.kind or "player") == "player" and type(name) == "string" and name ~= "" and not name:find("-", 1, true) then
+			local old = M.trim(name):gsub("%s+", " "):lower() .. "-"
+			local full = M.PSS_ProperPlayer(name)
+			local new = full and normalizePlayer(full)
+			if new and new ~= old then
+				if db.playerData[old] ~= nil and db.playerData[new] == nil then
+					db.playerData[new] = db.playerData[old]
+					if type(db.playerData[new]) == "table" and db.playerData[new].name then db.playerData[new].name = full end
+				end
+				db.playerData[old] = nil
+				e.name = full
+				fixed[#fixed + 1] = name
+			end
+		end
+	end
+	return fixed
+end
+
 function M.PSS_TidyPlayerData()
 	ensureDB()
 	local db = PourSocialScoreDB
+	M.PSS_RealmsAdded = addMissingRealms(db)	-- for the report (upgrade step 13)
 	local listed = {}
 	for _, e in ipairs(db.list or {}) do
 		local name = e.name

@@ -591,6 +591,67 @@ local STEPS = {
 			{ feature = "addons", data = moveCharDB },
 		},
 	},
+	-- 12 (3.9.1.165): the managed lists ship with one guild (OLYMPUS) and no
+	-- members (the author, 2026-12-31). The lists load once, the managed
+	-- guild rules no longer shipped are removed with their saved data, and
+	-- the rest lose their stored members and "left the guild" marks; their
+	-- rule settings stay (PSS_CommunityLogic.lua, P.Retire). Safe to run twice.
+	{
+		id = 12,
+		parts = {
+			{
+				feature = "managed",
+				data = function()
+					if not M.PSS_RetireManagedGuilds then return false end
+					local rules, members = M.PSS_RetireManagedGuilds()
+					tally("managed", "retired", rules)
+					tally("managed", "members", members)
+				end,
+			},
+		},
+	},
+	-- 13 (3.9.1.166): on Forever, while the realm name was unknown after the
+	-- client patch, a "First Last" name added without a realm was saved as
+	-- "Firstlast" with no realm. Step 1's tidy gives such names the realm once
+	-- it is known (M.PSS_TidyPlayerData); the space cannot be known again, so
+	-- the names are listed in the report, to add again if they had a surname.
+	{
+		id = 13,
+		parts = {
+			{
+				feature = "players",
+				data = function()
+					if not isCamelot() then return end
+					local names = {}
+					for _, n in ipairs(M.PSS_RealmsAdded or {}) do names[#names + 1] = n end
+					for _, e in ipairs(type(PourSocialScoreDB.list) == "table" and PourSocialScoreDB.list or {}) do
+						local n = type(e) == "table" and e.name
+						if type(n) == "string" and n ~= "" and not n:find("-", 1, true) then names[#names + 1] = n end
+					end
+					tally("players", "noRealm", #names)
+					if #names > 0 then M.ShowMsg(L["UPG_NO_REALM"]:format(#names, table.concat(names, ", "))) end
+				end,
+			},
+		},
+	},
+	-- 14 (3.9.1.167): step 12 once more. The 3.9.0.164 test build had its own
+	-- step 12 (members only), so a save it upgraded was already at step 12
+	-- and skipped the removal of the guilds no longer shipped. Safe twice: on
+	-- a save step 12 already cleaned it finds nothing and reports nothing.
+	{
+		id = 14,
+		parts = {
+			{
+				feature = "managed",
+				data = function()
+					if not M.PSS_RetireManagedGuilds then return false end
+					local rules, members = M.PSS_RetireManagedGuilds()
+					tally("managed", "retired", rules)
+					tally("managed", "members", members)
+				end,
+			},
+		},
+	},
 }
 
 M.PSS_UPGRADE_STEPS = #STEPS
@@ -805,9 +866,9 @@ end
 ------------------------------------------------------------------------
 local PHRASES = {
 	filters = { "reset", "lists", "ids", "customIds", "unlinked", "unusable" },
-	players = { "lists", "renamed", "camelot", "listRecords", "listDuplicates", "toGuilds", "tidied", "declines", "blizzardTicks", "flags" },
+	players = { "lists", "renamed", "camelot", "listRecords", "listDuplicates", "toGuilds", "tidied", "declines", "blizzardTicks", "flags", "noRealm" },
 	guilds = { "scanFields", "camelot", "capped", "unusable" },
-	managed = { "rules" },
+	managed = { "rules", "retired", "members" },
 	history = { "formats", "tidied" },
 	options = { "switchedOff", "places", "unusable" },
 	addons = { "moved", "kept" },

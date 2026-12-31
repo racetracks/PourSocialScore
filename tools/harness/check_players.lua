@@ -58,6 +58,12 @@ check(tv.session == (want.session or 0) and tv.day == (want.day or 0) and tv.all
 
 -- 200 players, an NPC and a server
 local before = M.PSS_PlayerCount()
+-- a real save may already hold people matching the search below (Forever realms such as "...realm2pvp")
+page.search:SetText("realm2")
+page.search._scripts.OnTextChanged(page.search, true)
+local had = list.count
+page.search:SetText("")
+page.search._scripts.OnTextChanged(page.search, true)
 local N = 200
 for i = 1, N do
 	local note = (i % 3 == 0) and ("note " .. i) or ""
@@ -94,8 +100,8 @@ head._scripts.OnClick(head)
 -- search (name, server or note)
 page.search:SetText("realm2")
 page.search._scripts.OnTextChanged(page.search, true)
-check(list.count == N / 4, "search shows " .. list.count)
-check(page.count:GetText() == ("%d of %d"):format(N / 4, total), "search count text")
+check(list.count == had + N / 4, "search shows " .. list.count)
+check(page.count:GetText() == ("%d of %d"):format(had + N / 4, total), "search count text")
 page.search:SetText("")
 page.search._scripts.OnTextChanged(page.search, true)
 check(list.count == total, "search not cleared")

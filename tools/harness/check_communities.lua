@@ -1,11 +1,12 @@
--- PourSocialScore_Communities on demand (3.0 Step 3.3), as a run.lua script
--- on a fresh save (the shipped group's rule starts off):
---   * the member lists are not loaded at login, and the shipped guilds still
---     show with their member counts (from the manifest in the core)
---   * chat and opening the window do not load them (seeing a member of a
---     shipped guild in the world does: check_communities_seen.lua)
---   * switching the rule on loads them: counts are unchanged and a shipped
---     member is blocked from the next line
+-- PourSocialScore_Communities on demand (3.0 Step 3.3; 3.9.0.165: the guild
+-- list moved into it), as a run.lua script on a fresh save (the shipped
+-- group's rule starts off) with PSS_MANAGED_DATA set to the 3.9.0.163 member
+-- list (tools/harness/fixtures/managed-3.9.0.163.lua):
+--   * the member lists are not loaded at login and no shipped guild rule
+--     exists yet (the core keeps only the group descriptor)
+--   * chat does not load them
+--   * switching the rule on loads them: every shipped guild gets its rule
+--     with the shipped count, and a shipped member is blocked from the next line
 local fail = false
 local function check(ok, msg) if not ok then print("FAIL communities: " .. msg) fail = true end end
 local loaded = function() return C_AddOns.IsAddOnLoaded("PourSocialScore_Communities") end
@@ -14,20 +15,12 @@ local db = PourSocialScoreDB
 check(not loaded(), "lists loaded at login with the rule off")
 check(not M.PSS_ManagedDataLoaded(), "core thinks the lists are loaded")
 
--- counts from the manifest
+-- no guild before the lists load
 local grp = M.PSS_ManagedGroups().olympus
-check(grp and #grp.guilds > 100, "manifest groups")
-local before, total = {}, 0
-for _, entry in ipairs(grp.guilds) do
-	local gkey = entry.name:lower()
-	local g = db.guildData[gkey]
-	check(g and g.managed == "olympus", "shipped guild rule missing: " .. entry.name)
-	if g then
-		before[gkey] = M.PSS_GuildMemberCount(g, gkey)
-		total = total + before[gkey]
-	end
-end
-check(before["olympus"] == 197, "OLYMPUS count without the lists: " .. tostring(before["olympus"]))
+check(grp and grp.guilds == nil, "the core has a guild list before the lists load")
+local managedRules = 0
+for _, g in pairs(db.guildData) do if type(g) == "table" and g.managed then managedRules = managedRules + 1 end end
+check(managedRules == 0, managedRules .. " managed rule(s) before the lists load")
 
 -- chat with the rule off
 local lineID = 90000
@@ -38,16 +31,29 @@ end
 check(not whisper("Somebody-Realm"), "chat blocked a stranger")
 check(not loaded(), "chat loaded the lists")
 
+-- the rule on: loaded, the same counts, a shipped member blocked
+M.PSS_SetManagedGroupActive("olympus", true)
+check(loaded() and M.PSS_ManagedDataLoaded(), "switching the rule on did not load the lists")
+check(grp and #(grp.guilds or {}) > 100, "guild list not added on load")
+local before, total = {}, 0
+for _, entry in ipairs(grp and grp.guilds or {}) do
+	local gkey = entry.name:lower()
+	local g = db.guildData[gkey]
+	check(g and g.managed == "olympus", "shipped guild rule missing: " .. entry.name)
+	if g then
+		before[gkey] = M.PSS_GuildMemberCount(g, gkey)
+		total = total + before[gkey]
+		check(before[gkey] == entry.n, ("count of %s %d, shipped %d"):format(gkey, before[gkey], entry.n))
+	end
+end
+check(before["olympus"] == 197, "OLYMPUS count: " .. tostring(before["olympus"]))
 -- empty "left this guild" marks are not saved (3.0 Step 5.2)
 local empty = 0
 for _, g in pairs(db.guildData) do if type(g) == "table" and g.managedGone ~= nil then empty = empty + 1 end end
 check(empty == 0, empty .. " guilds have an empty mark table")
--- a mark for someone the shipped list does not have in that guild
+-- a mark for someone the shipped list does not have in that guild goes
 db.guildData["olympus"].managedGone = { ["nobody here-classicbetapvp"] = true }
-
--- the rule on: loaded, the same counts, a shipped member blocked
-M.PSS_SetManagedGroupActive("olympus", true)
-check(loaded() and M.PSS_ManagedDataLoaded(), "switching the rule on did not load the lists")
+M.PSS_PruneManagedMarks()
 check(db.guildData["olympus"].managedGone == nil, "an unneeded mark was kept")
 -- a mark for a shipped member stays
 local first = M.PSS_ShippedNames("olympus")[1]

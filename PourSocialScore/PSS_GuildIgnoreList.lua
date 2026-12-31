@@ -521,15 +521,9 @@ function M.PSS_UpdatePlayerUnit(name, unit, guild)
 		-- operations allowed to create/populate Guild Ignore rules.
 		local guildKey = normalizeGuild(guild)
 		local existing = guildKey and PourSocialScoreDB.guildData and PourSocialScoreDB.guildData[guildKey]
-		if existing then
-			-- a shipped member of a managed guild: already known, store nothing.
-			-- Telling them apart needs the shipped lists, so seeing a member of
-			-- a managed guild loads them (out of combat, like every unit scan).
-			local ck = existing.managed and canonPlayer(name)
-			if existing.managed and M.PSS_LoadManagedData then M.PSS_LoadManagedData() end
-			if not (ck and M.PSS_IsManagedStaticMember and M.PSS_IsManagedStaticMember(guildKey, ck)) then
-				M.PSS_UpdateGuildMember(guild, name, unit)
-			end
+		-- a managed guild stores no members (3.9.0.164; its lists ship empty)
+		if existing and not existing.managed then
+			M.PSS_UpdateGuildMember(guild, name, unit)
 		end
 	end
 	return p
@@ -539,6 +533,9 @@ function M.PSS_UpdateGuildMember(guildName, playerName, unit)
 	local g, gkey = ensureGuild(guildName)
 	local pkey = memberKey(playerName)
 	if not g or not pkey then return end
+	-- managed guilds keep no members (3.9.0.164): nothing captures into them
+	-- (scans, /who, units seen, invites). The guild name still blocks invites.
+	if g.managed then return nil end
 
 	-- A new member stores only what is known about them. Everything else
 	-- reads as its default when missing (Allow flags false, no block
@@ -761,9 +758,11 @@ M.PSS_MergeMemberBlockData = mergeBlockData
 -- PourSocialScore_Communities/PSS_CommunityLogic.lua); core keeps the wrappers, the group
 -- descriptors and the row tagging. See
 -- https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/11/10/08-14-00-Tue-epic-turing-wqqpmr/projects/managed-communities/specs/managed-communities.md#dec-00443
--- 3.0: PSS_Communities.lua in the core is only the manifest (groups,
--- guild names and member counts). The member lists and their index are in
--- the on-demand PourSocialScore_Communities addon (addon.MANAGED_DATA),
+-- 3.9.0.165: PSS_Communities.lua in the core holds only the group
+-- descriptors (each group's rule). The guild names and counts, the member
+-- lists and their index are in the on-demand PourSocialScore_Communities
+-- addon (addon.MANAGED_DATA; the guilds are added to the descriptors as it
+-- loads, so until then the guild-level table below knows no guild),
 -- loaded when a group's rule is on (login or ticked) or when you work with
 -- guild members (members window, scans, /who capture, removing, seeing a
 -- member of a shipped guild in the world). Chat never loads it: with the
@@ -801,6 +800,7 @@ local function buildManaged()
 	return managed
 end
 G.guildLevel = buildManaged
+G.ensureGuild = ensureGuild
 
 -- Wrappers: call the community part when it is there, else answer "not loaded".
 local function shippedOf(ck)
@@ -852,8 +852,14 @@ end
 
 function M.PSS_ManagedGroups() return buildManaged().groups end
 
--- shipped (static) guild rule? (those can't be removed)
-local function isStaticGuild(gkey) return buildManaged().groupOf[gkey] ~= nil end
+-- shipped (static) guild rule? (those can't be removed). Only the loaded
+-- lists know the shipped guilds, so asking about a managed rule loads them.
+local function isStaticGuild(gkey)
+	local data = gkey and PourSocialScoreDB and PourSocialScoreDB.guildData
+	local g = data and data[gkey]
+	if type(g) == "table" and g.managed and not (part() and part().Loaded()) then ensureManagedData() end
+	return buildManaged().groupOf[gkey] ~= nil
+end
 M.PSS_IsStaticManagedGuild = isStaticGuild
 
 local function isGone(g, ck) return type(g) == "table" and type(g.managedGone) == "table" and g.managedGone[ck] == true end
@@ -933,7 +939,10 @@ ensureManagedData = function()
 	memberCountGen = memberCountGen + 1
 	if not part() then return false end
 	local ok = part().Build()
-	if ok then part().PruneMarks() end
+	if ok then
+		part().PruneMarks()
+		part().EnsureRules()
+	end
 	return ok
 end
 G.ensure = ensureManagedData
@@ -982,25 +991,29 @@ function M.PSS_GuildMemberCount(g, gkey)
 	return n
 end
 
--- Create / tag the shipped guild rules (startup). Returns the number of
--- rules created (the upgrade report).
+-- Create / tag the shipped guild rules (the community part, P.EnsureRules;
+-- also run each time the lists load). Returns the number of rules created
+-- (the upgrade report); 0 while the lists are not loaded.
 local function ensureManagedRules()
-	local m = buildManaged()
-	local made = 0
-	for gkey, groupKey in pairs(m.groupOf) do
-		local key = normalizeGuild(m.guildName[gkey])
-		if key and PourSocialScoreDB.guildData[key] == nil then made = made + 1 end
-		local g = ensureGuild(m.guildName[gkey])
-		if g then
-			g.managed = groupKey
-			g.ruleOrigin = g.ruleOrigin or "managed"
-			-- marks are created when needed (tombstone); empty ones are not saved
-			if type(g.managedGone) ~= "table" or next(g.managedGone) == nil then g.managedGone = nil end
-		end
-	end
-	return made
+	local p = part()
+	if p and p.Loaded() then return p.EnsureRules() end
+	return 0
 end
 M.PSS_EnsureManagedRules = ensureManagedRules
+
+-- Upgrade step 12 (3.9.0.165): load the lists and retire the managed guild
+-- rules that are no longer shipped, emptying the rest (the community part,
+-- P.Retire). Returns rules removed, members removed (0, 0 when no saved
+-- rule is managed, or the Communities addon cannot load: nothing changes).
+function M.PSS_RetireManagedGuilds()
+	local any = false
+	for _, g in pairs(PourSocialScoreDB and PourSocialScoreDB.guildData or {}) do
+		if type(g) == "table" and g.managed then any = true break end
+	end
+	if not any then return 0, 0 end		-- nothing to retire: the lists stay unloaded
+	if not ensureManagedData() then return 0, 0 end
+	return part().Retire()
+end
 
 -- Stored members of one guild rule are capped (core uplift S3; Dan's code
 -- review decision 6): over the cap, the oldest members that hold nothing of
@@ -2631,6 +2644,14 @@ if M.PSS_RegisterBlockSource then
 				if isGone(bestG, ick) then bestG.managedGone[ick] = nil end
 				local r = vrec(ick, bestKey)
 				if r then r.guild = guildName; return { g = bestG, gkey = bestKey, m = r } end
+			end
+			if bestG.managed then
+				-- managed guilds store no members (3.9.0.164): the invite is
+				-- decided on a record that is not saved
+				local t = { name = displayPlayer(inviter), guild = guildName, whenBlocked = nowString() }
+				if M.PSS_EnsureMemberBlockData then M.PSS_EnsureMemberBlockData(t) end
+				setMemberPlayerKey(t, normalizePlayer(inviter))
+				return { g = bestG, gkey = bestKey, m = t }
 			end
 			local m = M.PSS_UpdateGuildMember(bestG.name or bestKey, inviter)
 			if not m then return nil end

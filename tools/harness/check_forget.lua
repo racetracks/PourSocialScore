@@ -13,6 +13,10 @@ local function check(ok, msg) if not ok then bad = bad + 1; print("FAIL forget: 
 local function lines(owner) return owner and History.CountFor(owner) or 0 end
 
 local NOTE = "My own note"
+-- 3.9.1.165: the shipped rules appear when the lists load, and the lists ship
+-- empty, so this runs with PSS_MANAGED_DATA set to the 3.9.0.163 member list
+-- and loads it first
+if M.PSS_LoadManagedData then M.PSS_LoadManagedData() end
 local olympus = db.guildData.olympus
 
 local function builtInMember()

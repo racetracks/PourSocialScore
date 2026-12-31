@@ -184,7 +184,7 @@ function M.PSS_PlayerAddFromText(text)
 	else
 		M.PSS_AddPlayer(text)
 	end
-	local pos = M.PSS_PlayerPosition(M.Proper(M.addServer(text)))
+	local pos = M.PSS_PlayerPosition(M.PSS_ProperPlayer(text))
 	if pos > 0 then return (M.PSS_PlayerEntry(pos)) end
 end
 
