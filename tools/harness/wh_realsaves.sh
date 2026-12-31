@@ -28,7 +28,8 @@ for sv in "$@"; do
 	lua5.1 "$here/wh_strip.lua" "$work/w2-$i.lua" "$work/w2off-$i.lua" options
 	env PSS_WH_SEED=1 lua5.1 "$here/run.lua" . "$work/w2off-$i.lua" "$work/o-$i.lua" > /dev/null 2>&1
 	for t in r2 w2 o; do
-		sed "s/$vref/VERSION/g; s/$vnew/VERSION/g; s/\\[\"version\"\\] = \"[0-9.]*\"/[\"version\"] = \"VERSION\"/" "$work/$t-$i.lua" > "$work/$t-$i.v"
+		# 3.9.1.168 (decision 9): the four new built-ins (PSSG0002 to PSSG0005) and upgrade step 15 are the planned save change
+		sed "/\\[\"PSSG000[2-5]\"\\] = \\(true\\|false\\),/d; /\\[\"upgrade\"\\] = {/,/^\t},/ s/\\[\"step\"\\] = [0-9]*/[\"step\"] = STEP/; s/$vref/VERSION/g; s/$vnew/VERSION/g; s/\\[\"version\"\\] = \"[0-9.]*\"/[\"version\"] = \"VERSION\"/" "$work/$t-$i.lua" > "$work/$t-$i.v"
 		lua5.1 "$here/wh_strip.lua" "$work/$t-$i.v" "$work/$t-$i.s"
 		PSS_NORM_NO_MANAGED=1 lua5.1 "$here/same_norm.lua" "$work/$t-$i.s" "$work/$t-$i.n"
 	done

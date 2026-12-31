@@ -386,7 +386,7 @@ end
 function phases.sets()
 	needLibraries()
 	local on = function() local t = {} for _, r in ipairs(H.AddonList()) do if r.me then t[#t + 1] = r.name end end return t end
-	check(select(2, M.PSS_AddonPresetSave(1, "Raid", "me")) == "Addon profile Raid saved: 13 addons.", "save: " .. tostring(select(2, M.PSS_AddonPresetSave(1, "Raid", "me"))))
+	check(select(2, M.PSS_AddonPresetSave(1, "Raid", "me")) == "Addon profile Raid saved: 14 addons.", "save: " .. tostring(select(2, M.PSS_AddonPresetSave(1, "Raid", "me"))))
 	local str = CD().addonSets[1]
 	check(str:sub(1, 5) == "Raid\n", "character sets have no client digit: " .. str:sub(1, 6))
 	check(not str:find("PourSocialScore", 1, true) and not str:find("Blizzard_", 1, true), "no Pour Social Score or Blizzard_ in a set")
@@ -406,7 +406,7 @@ function phases.sets()
 	M.PSS_AddonTick(idx("ZedOne"), true, "me", false)
 	M.PSS_AddonTick(idx("Atlas"), false, "me", false)
 	local ok2, text = M.PSS_AddonPresetLoad(1, "char", "me")
-	check(ok2 and text == "Addon profile Raid: 13 on, 0 not installed.", "load: " .. tostring(text))
+	check(ok2 and text == "Addon profile Raid: 14 on, 0 not installed.", "load: " .. tostring(text))
 	check(not row("ZedOne").enabled and row("Atlas").enabled, "load replaced what was on")
 	check(row("PourSocialScore").enabled, "load keeps Pour Social Score on")
 	-- disable all then enable all (the profile's own addons)
@@ -782,7 +782,7 @@ function phases.names()
 		check(str:find("\n" .. n:gsub("%p", "%%%0") .. "\n") or str:find("\n" .. n:gsub("%p", "%%%0") .. "$"), n .. " is in the set")
 	end
 	for _, r in ipairs(H.AddonList()) do if not r.real then r.me = nil end end
-	check(select(2, M.PSS_AddonPresetLoad(1, "char", "me")):find("6 on, 0 not installed", 1, true), "all six come back")
+	check(select(2, M.PSS_AddonPresetLoad(1, "char", "me")):find("7 on, 0 not installed", 1, true), "all six come back")
 	local expect = { ["My Addon"] = true, ["a.b-c_d"] = true, ["!Bang"] = true, ["_Under"] = true, ["+Plus"] = true, Tiny = true }
 	for _, r in ipairs(H.AddonList()) do
 		if not r.real then check((r.me == true) == (expect[r.name] == true), r.name .. " state") end

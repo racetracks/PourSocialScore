@@ -516,6 +516,10 @@ section "split"
 rm -rf "$work/src-prev"; mkdir -p "$work/src-prev"
 git archive c5c8296 | tar -x -C "$work/src-prev"
 git show 3cf8ed6:PourSocialScore_Communities/PSS_GuildIgnore_Managed.lua > "$work/managed-pre-n3.lua"
+# the built-ins this tree adds over the previous one count as filters (3.9.1.168)
+newb=$(grep -c 'id = "PSSG' PourSocialScore/PSS_Communities.lua)
+oldb=$(cat "$work/src-prev/PourSocialScore/PSS_Communities.lua" 2>/dev/null | grep -c 'id = "PSSG')
+newb=$((newb - oldb))
 splitsaves=; full && splitsaves="$work/sv-2.0.1.lua $work/sv-2.0.40.lua $work/sv-2.0.44.lua $work/sv-gr-2.0.44.lua"
 # (2.0-layout saves only: a 3.x save already has PSS_OptionsDB, and the
 # old build cannot read it)
@@ -539,9 +543,13 @@ for sv in $splitsaves; do
 	# names now counts on its own, surname_stored.lua)
 	drop=$((196 - $(lua5.1 "$here/surname_stored.lua" "$work/managed-pre-n3.lua" "$sv")))
 	lua5.1 "$here/run.lua" "$work/src-prev" "$sv" - "$here/dump_counts.lua" 2>&1 | grep '^N ' | grep -v "^N optionsSet=\|^N kept\|^N logLines\|^N stats24h" |
-		awk -F= -v drop=$drop '$1 == "N membersShown" { print $1 "=" $2 - drop; next } { print }' | ownonly > "$work/split-a.txt"
+		awk -F= -v drop=$drop -v newb=$newb '$1 == "N membersShown" { print $1 "=" $2 - drop; next } $1 == "N filters" { print $1 "=" $2 + newb; next } { print }' | ownonly > "$work/split-a.txt"
 	lua5.1 "$here/run.lua" . "$sv" "$work/split-1.lua" "$here/dump_counts.lua" > "$work/split-b.txt" 2>&1
 	lua5.1 "$here/run.lua" . "$work/split-1.lua" - "$here/dump_counts.lua" > "$work/split-c.txt" 2>&1
+	# step 15 turns on the sub-rules of a save with the parent rule on (decision 9)
+	subon=$(sed -n 's/.*[^0-9]\([0-9][0-9]*\) sub-rule(s) turned on with their community rule.*/\1/p' "$work/split-b.txt")
+	awk -F= -v subon=${subon:-0} '$1 == "N filtersBuiltinOn" { print $1 "=" $2 + subon; next } { print }' "$work/split-a.txt" > "$work/split-a2.txt"
+	mv "$work/split-a2.txt" "$work/split-a.txt"
 	if [ -s "$work/split-a.txt" ] && grep '^N ' "$work/split-b.txt" | grep -v '^N leftMarks=\|^N kept\|^N logLines' | ownonly | diff "$work/split-a.txt" - > /dev/null &&
 		grep '^N ' "$work/split-c.txt" | grep -v '^N leftMarks=\|^N kept\|^N logLines' | ownonly | diff "$work/split-a.txt" - > /dev/null &&
 		[ "$(grep -c 'Saved data moved to PourSocialScore_Options' "$work/split-b.txt")" = 1 ] &&
