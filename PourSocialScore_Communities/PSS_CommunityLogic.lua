@@ -9,6 +9,26 @@ local P = {}
 local vcache = setmetatable({}, { __mode = "v" })
 local vkeep = {}
 
+-- The guild list (3.9.0.165): each group's guilds and their shipped member
+-- counts live here with the members (PSS_GuildIgnore_Managed.lua); the core
+-- keeps only the group descriptors (PourSocialScore/PSS_Communities.lua).
+-- They are added to those descriptors as this addon loads, so core's
+-- guild-level table (G.guildLevel) knows the guilds from then on.
+local gsub = string.gsub
+for _, grp in ipairs((addon.MANAGED or {}).groups or {}) do
+	local gdata = addon.MANAGED_DATA and addon.MANAGED_DATA[grp.key]
+	local guilds = {}
+	for gi, list in ipairs(gdata and gdata.guilds or {}) do
+		local packed, n = list.members or "", 0
+		if packed ~= "" then
+			local _, lines = gsub(packed, "\n", "\n")
+			n = lines + 1
+		end
+		guilds[gi] = { name = list.name, n = n }
+	end
+	grp.guilds = guilds
+end
+
 -- The member lists and the index of the guild-level table G.guildLevel()
 -- (rebuilt when core drops that table, as the data file loads). The index
 -- (canon key -> guild number * 65536 + position) ships prebuilt in the data
@@ -224,6 +244,59 @@ function P.Count(g, gkey)
 		if P.ShippedOf(ck) == gkey then n = n - 1 end
 	end
 	return math.max(0, n)
+end
+
+-- Create / tag the shipped guild rules (core's ensureManagedRules, 3.9.0.165).
+-- Returns the number of rules created (the upgrade report).
+function P.EnsureRules()
+	local m = G.guildLevel()
+	local data = PourSocialScoreDB and PourSocialScoreDB.guildData
+	if type(data) ~= "table" then return 0 end
+	local made = 0
+	for gkey, groupKey in pairs(m.groupOf) do
+		local key = G.normalizeGuild(m.guildName[gkey])
+		if key and data[key] == nil then made = made + 1 end
+		local g = G.ensureGuild(m.guildName[gkey])
+		if g then
+			g.managed = groupKey
+			g.ruleOrigin = g.ruleOrigin or "managed"
+			-- marks are created when needed (tombstone); empty ones are not saved
+			if type(g.managedGone) ~= "table" or next(g.managedGone) == nil then g.managedGone = nil end
+		end
+	end
+	return made
+end
+
+-- Upgrade step 12 (3.9.0.165): a saved managed guild rule whose guild is no
+-- longer shipped is removed with all its saved data (M.PSS_RemoveGuild); the
+-- shipped ones keep their rule and settings but lose their stored members
+-- and "left the guild" marks (the lists ship empty). A rule of a group this
+-- version does not know is kept untouched. Returns rules removed, members
+-- removed. Safe to run twice.
+function P.Retire()
+	local data = PourSocialScoreDB and PourSocialScoreDB.guildData
+	if type(data) ~= "table" then return 0, 0 end
+	local m = G.guildLevel()
+	local gone, members = {}, 0
+	for key, g in pairs(data) do
+		if type(g) == "table" and g.managed and m.groups[g.managed] then
+			for _ in pairs(type(g.members) == "table" and g.members or {}) do members = members + 1 end
+			if m.groupOf[key] == nil then
+				gone[#gone + 1] = key
+			else
+				g.members = {}
+				g.managedGone = nil
+			end
+		end
+	end
+	table.sort(gone)
+	for i = 1, #gone do M.PSS_RemoveGuild(gone[i]) end
+	if #gone > 0 or members > 0 then
+		for ck in pairs(vkeep) do vkeep[ck] = nil end
+		G.bumpMemberCount()
+		if M.PSS_MarkGuildIndexDirty then M.PSS_MarkGuildIndexDirty() end
+	end
+	return #gone, members
 end
 
 -- Logout: changed shipped members are written into the guild record;

@@ -4,7 +4,8 @@
 #   W  the save after two logins of this tree with the Warehouse and Bag manager on,
 #   O  W after one more login with them off.
 # Everything the Warehouse does not own is the same in R, W and O (wh_strip.lua leaves out its table and
-# options and same_norm.lua the upgrade record); PSS_WarehouseDB is the same in W and O (kept untouched).
+# options and same_norm.lua the upgrade record and, from 3.9.1.165, the managed guild rules, which
+# check_managed_real.lua checks on W); PSS_WarehouseDB is the same in W and O (kept untouched).
 #   sh tools/harness/wh_realsaves.sh <ref> <saves dir>        (run from the repo root)
 here=$(dirname "$0")
 ref=${1:?usage: wh_realsaves.sh <ref> <saves dir>}
@@ -29,8 +30,11 @@ for sv in "$@"; do
 	for t in r2 w2 o; do
 		sed "s/$vref/VERSION/g; s/$vnew/VERSION/g; s/\\[\"version\"\\] = \"[0-9.]*\"/[\"version\"] = \"VERSION\"/" "$work/$t-$i.lua" > "$work/$t-$i.v"
 		lua5.1 "$here/wh_strip.lua" "$work/$t-$i.v" "$work/$t-$i.s"
-		lua5.1 "$here/same_norm.lua" "$work/$t-$i.s" "$work/$t-$i.n"
+		PSS_NORM_NO_MANAGED=1 lua5.1 "$here/same_norm.lua" "$work/$t-$i.s" "$work/$t-$i.n"
 	done
+	# 3.9.1.165: what this tree leaves of the managed guild rules (one OLYMPUS rule, no members)
+	out=$(lua5.1 "$here/check_managed_real.lua" "$sv" "$work/w2-$i.lua")
+	echo "$out" | grep -q '^FAIL' && { echo "FAIL realsaves: $sv: $out"; fail=1; }
 	# W3-D5: every id the saved Warehouse data names is a saved character or reported unnamed, and none is reused
 	out=$(env PSS_PHASE=orphanreal PSS_COMPONENTS=addons,gfx,warehouse,bags lua5.1 "$here/run.lua" . "$sv" - "$here/check_wh.lua" 2>&1 | grep -E '^(FAIL|PASS|ORPHANS)')
 	echo "$out" | grep -q '^FAIL' && { echo "FAIL realsaves: $sv: $(echo "$out" | grep '^FAIL' | head -2)"; fail=1; }

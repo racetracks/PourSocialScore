@@ -591,6 +591,25 @@ local STEPS = {
 			{ feature = "addons", data = moveCharDB },
 		},
 	},
+	-- 12 (3.9.0.165): the managed lists ship with one guild (OLYMPUS) and no
+	-- members (the author, 2026-12-31). The lists load once, the managed
+	-- guild rules no longer shipped are removed with their saved data, and
+	-- the rest lose their stored members and "left the guild" marks; their
+	-- rule settings stay (PSS_CommunityLogic.lua, P.Retire). Safe to run twice.
+	{
+		id = 12,
+		parts = {
+			{
+				feature = "managed",
+				data = function()
+					if not M.PSS_RetireManagedGuilds then return false end
+					local rules, members = M.PSS_RetireManagedGuilds()
+					tally("managed", "retired", rules)
+					tally("managed", "members", members)
+				end,
+			},
+		},
+	},
 }
 
 M.PSS_UPGRADE_STEPS = #STEPS
@@ -807,7 +826,7 @@ local PHRASES = {
 	filters = { "reset", "lists", "ids", "customIds", "unlinked", "unusable" },
 	players = { "lists", "renamed", "camelot", "listRecords", "listDuplicates", "toGuilds", "tidied", "declines", "blizzardTicks", "flags" },
 	guilds = { "scanFields", "camelot", "capped", "unusable" },
-	managed = { "rules" },
+	managed = { "rules", "retired", "members" },
 	history = { "formats", "tidied" },
 	options = { "switchedOff", "places", "unusable" },
 	addons = { "moved", "kept" },

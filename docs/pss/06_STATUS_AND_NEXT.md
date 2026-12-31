@@ -1,20 +1,21 @@
-# Status and next step (release 3.9.0.163)
+# Status and next step (release 3.9.0.163, build 3.9.1.165)
 
 Purpose: current status and next step of PSS · owner coordinator · status current, updated every PR · related docs/pss/14_BUILD_HISTORY.md, docs/pss/01_HANDOVER.md
 
 Kept short and current: every PR updates it (baseline 02 E10). The addon as it works is in `01_HANDOVER.md`; the last plan, closed at 3.4.1.53, is `10_CORE_UPLIFT.md`. What each build changed and why: `docs/pss/14_BUILD_HISTORY.md` (written at every build, not loaded at start). Earlier builds: `history.txt`, `versions.json` and the build records on scratch (`16_02_Build_Ledger.md` (`scratch:documents/features/addon-helper/16_Registries/16_02_Build_Ledger.md`)). History: `reference/06_status-history-3.6.0.69-to-3.8.0.118.md`, `reference/06_status-history-to-3.4.1.30.md` and `reference/combined-3.4.1.52/`.
 
 ## Now
-- **3.9.0.163, Forever patch fixes, Spyglass and TestKit (branch `claude/amazing-bardeen-uhjhue`, PR #291):** the full release of everything since 3.7.0.114 on PR #291 (notes: top section of `history.txt`; pre-release old-save test waived by the author, 2026-11-21); the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
+- **3.9.1.165, Managed Communities: Olympus only, guild list in the Communities addon (branch `claude/busy-euler-jjork2`, PR: none yet):** the shipped managed list is one guild, OLYMPUS, with no members; the guild list moved from the core into `PourSocialScore_Communities` (the core keeps the group descriptor only); upgrade step 12 removes the other 118 shipped guild rules and every stored member of a managed rule; nothing captures into managed rules. Replaces the unpushed 3.9.0.164 (its zip is on scratch; its code was never in this repo). The details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
 - **Harness fix, no build (from PR #267, merged into PR #269):** `tools/harness/build_saves.sh` puts a client folder's later saves under their client again (`docs/pss/07_HARNESS.md#changelog`); issue #268 (old saves fail real-saves) stays open.
 - **Last code build: 3.8.0.118, Spyglass phase A with its fixes 3.8.0.117 and 3.8.0.118 (PR #238, merged; the author's re-test passed 2026-10-18).** What each build did: the status history (`docs/pss/reference/06_status-history-3.6.0.69-to-3.8.0.118.md`), `history.txt` and `versions.json`.
 - **Next: the search speed fix is merged as 3.8.0.153 (PR #277; its CI text-search gate on `tbc/3.8.0.143` stays red, a follow-up build only if the author asks); the paused Spyglass builds follow, Journal after; the Forever re-run build goes first after 2026-11-04.** Plan: [spyglass-journal plan](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/10/22/14-41-37-Thu-stoic-gates-r93b6b/projects/spyglass-journal/specs/plan.md#3-build-plan).
 - **Planned, not built: quoted wildcards match like Splunk** (`owner="f:*"` returns 0 rows today; quotes make `*` literal; same on 3.8.0.134). The author, 2026-10-22: make it match Splunk, plan it in the next session; a quoted value without `*` still matches exactly.
-- Next for managed communities: build B (fixture), then build C (retire Olympus), from the pack `managed-communities`.
+- Next for managed communities: fill OLYMPUS when the author sends the list (`tools/PSS_BuildManaged.lua`); builds B and C of the pack `managed-communities` are replaced by 3.9.1.165 (the author, 2026-12-31: keep Olympus, empty). Then the combined Journal and Warehouse removal (scratch `.next/NEXT.md` of 2026-12-23), once the author answers its decisions.
 - The macros are drip-fed from umbrella issue #159 (one build per ask, the next free build).
 
 ## Waiting on the author
-- 3.9.0.163: merge PR #291 (the full release; 3.9.0.162 and its in-game checks CHK-00264, TK-UX-09 and the Forever realm-late check ride with it, waived by the author, 2026-11-21).
+- 3.9.1.165: the in-game checks in the PR, then review and merge it.
+- 3.9.0.163: PR #291 merged (the full release).
 - 3.9.0.162: in-game check on Forever that PSS loads and its lists are filled (realm-late fix); CHK-00264 on Forever only (string `tools/testkit/fixtures/example.txt`, run `3.9.0.162-1`; TBC string deferred, issue #287); UX item TK-UX-09; then review and merge the PR (after 3.9.0.161).
 - 3.9.0.161: in-game checks CHK-00263 and CHK-00265 on Forever only (TBC deferred, issue #287); UX items TK-UX-06, TK-UX-07, TK-UX-08, TK-UX-10, TK-UX-11, TK-UX-12, TK-UX-14; then review and merge the PR.
 - 3.9.0.160: in-game check CHK-00265 on Forever and TBC with `tools/testkit/fixtures/example.txt`; UX items TK-UX-02 to TK-UX-05, TK-UX-13, TK-UX-17; then review and merge the PR (after 3.9.0.159).

@@ -169,7 +169,12 @@ local function load(name)
 	privates[name] = private
 	if name == CORE then coreAddon = private end
 	for _, file in ipairs(a.files) do
-		local f = assert(loadfile(a.dir .. "/" .. file))
+		local path = a.dir .. "/" .. file
+		-- PSS_MANAGED_DATA=<file>: load that member list in place of the
+		-- shipped one (3.9.0.165 ships OLYMPUS with no members; the checks of
+		-- the member logic use tools/harness/fixtures/managed-3.9.0.163.lua)
+		if file == "PSS_GuildIgnore_Managed.lua" and os.getenv("PSS_MANAGED_DATA") then path = os.getenv("PSS_MANAGED_DATA") end
+		local f = assert(loadfile(path))
 		if os.getenv("PSS_MEASURE") then
 			-- the resident KB of each file as it runs (H.sizes[file]); for the budget checks
 			collectgarbage("collect"); collectgarbage("collect")

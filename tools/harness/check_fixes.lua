@@ -124,6 +124,7 @@ check(M.PSS_TestChatFilter("[talent]", "no links here") == "passed", "N42: [tale
 -- N45: Import with Replace on guilds
 ------------------------------------------------------------------------
 M.PSS_AddGuild("Old  Guild")
+M.PSS_LoadManagedData()	-- 3.9.1.165: the shipped rules appear when the lists load
 local shipped = {}
 for k, g in pairs(db.guildData) do if g.managed then shipped[#shipped + 1] = k end end
 check(#shipped > 0, "N45: no shipped guild rules on a fresh save")

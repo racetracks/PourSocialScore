@@ -126,6 +126,7 @@ for _, sv in ipairs(saves) do
 	end
 end
 -- jrnoffbytes: every real save byte-identical with the Journal off, against the J2 base (3.9.0.154, 48ec087)
+-- with this version's upgrade applied on top of the base's save (3.9.1.165)
 local function plain(s) return (s:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")) end
 local function slurp(path)
 	local f = io.open(path, "rb")
@@ -173,8 +174,21 @@ for _, sv in ipairs(saves) do
 		h:read("*a")
 		h:close()
 	end
-	local ta = replAll(slurp(fa), vNew, "VERSION")
-	local tb = replAll(slurp(fb), vOld, "VERSION")
+	-- the base's save goes through this version once more, so both sides
+	-- carry this version's own upgrade steps (3.9.1.165: step 12 retires the
+	-- managed guilds); the undo copy and the upgrade line are left out, as
+	-- they describe each side's save before that login
+	local fc = os.tmpname()
+	local h = io.popen(('PSS_JRN_AREA=real env PSS_JRN_REAL_CHILD=off PSS_JRN=1 TZ=UTC PSS_FLAVOUR=%s PSS_COMPONENTS=logging,warehouse lua5.1 "%s/run.lua" . "%s" "%s" "%s/check_jrn.lua" 2>&1'):format(flv, harness, fb, fc, harness))
+	h:read("*a")
+	h:close()
+	local function noUndo(t)
+		t = t:gsub("\n(%s*)%[\"undo\"%] = {.-\n%1},", "")
+		return (t:gsub("\t[^\t\n]*\tpss%.upg\t[^\n]*(step=%d+)[^\n]*", "\tpss.upg %1"))
+	end
+	local ta = noUndo(replAll(slurp(fa), vNew, "VERSION"))
+	local tb = noUndo(replAll(slurp(fc), vNew, "VERSION"))
+	os.remove(fc)
 	ta, tb = maskTimes(ta), maskTimes(tb)
 	if ta == tb then
 		print("PASS jrnoffbytes " .. sv)
