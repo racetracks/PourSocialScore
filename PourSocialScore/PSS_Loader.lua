@@ -34,11 +34,8 @@ local NEEDS = { GUI = "Libraries" }
 
 local warned = {}
 
-function M.PSS_Need(key)
-	local name = M.PSS_PARTS[key]
-	if not name then return false end
+function M.PSS_NeedAddon(name)
 	if api("IsAddOnLoaded")(name) then return true end
-	if NEEDS[key] and not M.PSS_Need(NEEDS[key]) then return false end
 	local enable = api("EnableAddOn")
 	if enable then enable(name, UnitName("player")) end
 	local ok, reason = api("LoadAddOn")(name)
@@ -56,6 +53,14 @@ function M.PSS_Need(key)
 		M.ShowMsg(string.format(L["PART_2"], name, theirs, mine))
 	end
 	return true
+end
+
+function M.PSS_Need(key)
+	local name = M.PSS_PARTS[key]
+	if not name then return false end
+	if api("IsAddOnLoaded")(name) then return true end
+	if NEEDS[key] and not M.PSS_Need(NEEDS[key]) then return false end
+	return M.PSS_NeedAddon(name)
 end
 
 function M.PSS_Stub(fname, key)

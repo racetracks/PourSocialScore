@@ -93,8 +93,8 @@ filterDefFilter[#filterDefFilter + 1] = "[cyrillic]"
 filterDefActive[#filterDefActive + 1] = false
 filterDefID[#filterDefID + 1]		= "PSS0017"
 
--- Default GUILD rules ("InfluencerGuild=<Name>"), one per group in
--- PSS_Communities.lua. They are read-only built-ins like the text
+-- Default GUILD rules ("ManagedCommunity=<Name>"), one per group in
+-- PSS_Communities.lua, each followed by its sub-rules. They are read-only built-ins like the text
 -- filters above, start off, and switch the whole group of guilds (shown as a
 -- collapsible entry on the Guild Ignore List) on or off. The text engine
 -- below never evaluates them; the guild block source does.
@@ -103,7 +103,16 @@ for _, grp in ipairs((addon.MANAGED and addon.MANAGED.groups) or {}) do
 	filterDefFilter[#filterDefFilter + 1] = grp.filter
 	filterDefActive[#filterDefActive + 1] = false
 	filterDefID[#filterDefID + 1]			= grp.id
+	for _, s in ipairs(grp.subs or {}) do
+		filterDefDesc[#filterDefDesc + 1]		= s.rule
+		filterDefFilter[#filterDefFilter + 1] = s.filter
+		filterDefActive[#filterDefActive + 1] = false
+		filterDefID[#filterDefID + 1]			= s.id
+	end
 end
+
+-- built-in texts of earlier versions: a saved one is not the player's edit
+local OLD_TEXT = { PSSG0001 = "InfluencerGuild=Olympus" }
 
 -- When adding new defaults, make sure to assign a unique filter ID that has never been used before
 
@@ -260,7 +269,7 @@ function M.PSS_IsBuiltinFilterID(id)
 	return false
 end
 
--- "InfluencerGuild=Olympus": a guild rule, not a text filter.
+-- "ManagedCommunity=Asmongold" or "InfluencerGuild=<Name>": a guild rule, not a text filter.
 -- Worked out once per filter text: this runs for every active filter on
 -- every chat line, and lower() + match each time cost more than the filters.
 local guildRuleText, guildRuleCount = {}, 0
@@ -268,7 +277,8 @@ function M.PSS_IsGuildRuleText(text)
 	if type(text) ~= "string" then return false end
 	local r = guildRuleText[text]
 	if r == nil then
-		r = text:lower():match("^%s*influencerguild%s*=") ~= nil
+		local low = text:lower()
+		r = low:match("^%s*influencerguild%s*=") ~= nil or low:match("^%s*managedcommunity%s*=") ~= nil
 		if guildRuleCount > 300 then guildRuleText, guildRuleCount = {}, 0 end		-- edited filters leave old texts behind
 		guildRuleText[text] = r
 		guildRuleCount = guildRuleCount + 1
@@ -281,27 +291,36 @@ function M.PSS_IsGuildRuleFilter(index)
 	return db and db.filterList and M.PSS_IsGuildRuleText(db.filterList[index]) or false
 end
 
-local groupIndexCache = {}
+local ruleIndexCache = {}
 local groupIds = {}		-- group key -> its filter id (P4, N28: not a walk per line)
-local function groupFilterIndex(groupKey)
-	local db = PourSocialScoreDB
-	if not db or not db.filterID then return nil end
-	local id = groupIds[groupKey]
-	if not id then
-		for _, grp in ipairs((addon.MANAGED and addon.MANAGED.groups) or {}) do
-			if grp.key == groupKey then id = grp.id break end
-		end
-		if not id then return nil end
-		groupIds[groupKey] = id
+local subIds = {}		-- group key -> sub key -> its filter id
+local ruleOf = {}		-- filter id -> { group key, sub key or nil }
+for _, grp in ipairs((addon.MANAGED and addon.MANAGED.groups) or {}) do
+	groupIds[grp.key], subIds[grp.key], ruleOf[grp.id] = grp.id, {}, { grp.key }
+	for _, s in ipairs(grp.subs or {}) do
+		subIds[grp.key][s.key], ruleOf[s.id] = s.id, { grp.key, s.key }
 	end
-	local i = groupIndexCache[id]
+end
+
+local function ruleFilterIndex(id)
+	local db = PourSocialScoreDB
+	if not id or not db or not db.filterID then return nil end
+	local i = ruleIndexCache[id]
 	if i and db.filterID[i] == id then return i end
 	for n = 1, #db.filterID do
-		if db.filterID[n] == id then groupIndexCache[id] = n return n end
+		if db.filterID[n] == id then ruleIndexCache[id] = n return n end
 	end
 	return nil
 end
+local function groupFilterIndex(groupKey) return ruleFilterIndex(groupIds[groupKey]) end
 M.PSS_ManagedGroupFilterIndex = groupFilterIndex
+
+-- the managed rule a filter id belongs to: group key, sub key (nil for the parent)
+function M.PSS_ManagedRuleOf(id)
+	local r = ruleOf[id]
+	if not r then return nil end
+	return r[1], r[2]
+end
 
 -- Is the Chat Filters rule of a managed guild group switched on?
 function M.PSS_ManagedGroupActive(groupKey)
@@ -309,13 +328,41 @@ function M.PSS_ManagedGroupActive(groupKey)
 	return i ~= nil and PourSocialScoreDB.filterActive[i] == true
 end
 
+function M.PSS_ManagedSubActive(groupKey, subKey)
+	local ids = subIds[groupKey]
+	local i = ids and ruleFilterIndex(ids[subKey])
+	return i ~= nil and PourSocialScoreDB.filterActive[i] == true
+end
+
+local function managedRulesChanged(on)
+	-- switched on: load the shipped member lists (PourSocialScore_Communities)
+	if on and M.PSS_LoadActiveManagedData then M.PSS_LoadActiveManagedData() end
+	if M.PSS_MarkGuildIndexDirty then M.PSS_MarkGuildIndexDirty() end
+	M.Events.Fire("FILTERS_CHANGED")
+end
+
+-- the parent and every sub-rule of the group
 function M.PSS_SetManagedGroupActive(groupKey, on)
 	local i = groupFilterIndex(groupKey)
 	if i then PourSocialScoreDB.filterActive[i] = on == true end
-	-- switched on: load the shipped member lists (PourSocialScore_Communities)
-	if on and M.PSS_LoadActiveManagedData then M.PSS_LoadActiveManagedData() end
-	M.Events.Fire("FILTERS_CHANGED")
-	if M.PSS_MarkGuildIndexDirty then M.PSS_MarkGuildIndexDirty() end
+	for _, id in pairs(subIds[groupKey] or {}) do
+		local n = ruleFilterIndex(id)
+		if n then PourSocialScoreDB.filterActive[n] = on == true end
+	end
+	managedRulesChanged(on)
+end
+
+-- one sub-rule (already set): the parent is on while any sub-rule is
+local function subRuleChanged(groupKey, on)
+	local i = groupFilterIndex(groupKey)
+	if i then
+		local any = false
+		for key in pairs(subIds[groupKey]) do
+			if M.PSS_ManagedSubActive(groupKey, key) then any = true break end
+		end
+		PourSocialScoreDB.filterActive[i] = any
+	end
+	managedRulesChanged(on)
 end
 
 function M.PSS_IsBuiltinFilter(index)
@@ -365,7 +412,7 @@ function M.PSS_ExpandFilters()
 			-- their version as a custom rule so nothing they wrote is lost.
 			db.builtinRules[id] = db.filterActive[i] == true
 			db.builtinStats[id] = { count = tonumber(db.filterCount[i]) or 0, blocked = db.filterBlocked[i] or {}, blockedLast = tonumber(db.filterBlockedLast[i]) or 0 }
-			if db.filterList[i] ~= filterDefFilter[defIdx] then
+			if db.filterList[i] ~= filterDefFilter[defIdx] and db.filterList[i] ~= OLD_TEXT[id] then
 				appendFilter(custom, (db.filterDesc[i] or filterDefDesc[defIdx]) .. " (custom)", db.filterList[i],
 					db.filterActive[i], "", 0, {}, 0)
 				db.builtinRules[id] = false
@@ -557,7 +604,16 @@ end
 function M.PSS_SetFilterActive(index, active)
 	local db = PourSocialScoreDB
 	if not (db and db.filterActive and db.filterList[index]) then return end
+	local groupKey, subKey = M.PSS_ManagedRuleOf(db.filterID[index])
+	if groupKey and not subKey then
+		M.PSS_SetManagedGroupActive(groupKey, active and true or false)
+		return
+	end
 	db.filterActive[index] = active == true
+	if subKey then
+		subRuleChanged(groupKey, active and true or false)
+		return
+	end
 	-- a guild rule switches its guilds (shipped and found in game) with it
 	if M.PSS_IsGuildRuleText(db.filterList[index]) then
 		if active and M.PSS_LoadActiveManagedData then M.PSS_LoadActiveManagedData() end
