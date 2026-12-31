@@ -1,12 +1,12 @@
-# Status and next step (release 3.9.0.163, build 3.9.1.167)
+# Status and next step (release 3.9.0.163, build 3.9.1.168)
 
 Purpose: current status and next step of PSS · owner coordinator · status current, updated every PR · related docs/pss/14_BUILD_HISTORY.md, docs/pss/01_HANDOVER.md
 
 Kept short and current: every PR updates it (baseline 02 E10). The addon as it works is in `01_HANDOVER.md`; the last plan, closed at 3.4.1.53, is `10_CORE_UPLIFT.md`. What each build changed and why: `docs/pss/14_BUILD_HISTORY.md` (written at every build, not loaded at start). Earlier builds: `history.txt`, `versions.json` and the build records on scratch (`16_02_Build_Ledger.md` (`scratch:documents/features/addon-helper/16_Registries/16_02_Build_Ledger.md`)). History: `reference/06_status-history-3.6.0.69-to-3.8.0.118.md`, `reference/06_status-history-to-3.4.1.30.md` and `reference/combined-3.4.1.52/`.
 
 ## Now
+- **3.9.1.168, Managed Communities: Asmongold rule with four sub-rules (NA PvP and PvE, Alliance and Horde); its member list is its own addon, loaded only when the rule is on (branch `claude/olympus-o2-split`, PR: none yet):** Managed Communities: Asmongold rule with four sub-rules (NA PvP and PvE, Alliance and Horde); its member list is its own addon, loaded only when the rule is on; upgrade step 15 turns the sub-rules on where the rule was on; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
 - **CI fix in PR #292 (from PR #293, the author's OK, 2026-12-31):** the real-save cache follows scratch again and the real-save checks follow the author's newer saves; the text-search gate is 7 ms (`docs/pss/07_HARNESS.md#changelog`).
-- **3.9.1.167, Managed Communities cleanup for 3.9.0.164 saves; Addon Manager on by default (branch `claude/busy-euler-jjork2`, PR #292, with 3.9.1.165 and 3.9.1.166):** upgrade step 14 runs step 12's removal again for saves the 3.9.0.164 test build left at step 12; `useAddons` defaults to on. 3.9.1.166 (Forever "First Last" keeps its space; step 13) and 3.9.1.165 (Managed Communities: OLYMPUS only, empty; step 12) ride in the same PR. The details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
 - **Harness fix, no build (from PR #267, merged into PR #269):** `tools/harness/build_saves.sh` puts a client folder's later saves under their client again (`docs/pss/07_HARNESS.md#changelog`); issue #268 (old saves fail real-saves) stays open.
 - **Last code build: 3.8.0.118, Spyglass phase A with its fixes 3.8.0.117 and 3.8.0.118 (PR #238, merged; the author's re-test passed 2026-10-18).** What each build did: the status history (`docs/pss/reference/06_status-history-3.6.0.69-to-3.8.0.118.md`), `history.txt` and `versions.json`.
 - **Next: the search speed fix is merged as 3.8.0.153 (PR #277; its CI text-search gate on `tbc/3.8.0.143` stays red, a follow-up build only if the author asks); the paused Spyglass builds follow, Journal after; the Forever re-run build goes first after 2026-11-04.** Plan: [spyglass-journal plan](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/10/22/14-41-37-Thu-stoic-gates-r93b6b/projects/spyglass-journal/specs/plan.md#3-build-plan).
@@ -15,6 +15,7 @@ Kept short and current: every PR updates it (baseline 02 E10). The addon as it w
 - The macros are drip-fed from umbrella issue #159 (one build per ask, the next free build).
 
 ## Waiting on the author
+- 3.9.1.168: the in-game checks in its PR, then review and merge it.
 - 3.9.1.165 to 3.9.1.167: the in-game checks in PR #292, then review and merge it.
 - 3.9.0.163: PR #291 merged (the full release).
 - 3.9.0.162: in-game check on Forever that PSS loads and its lists are filled (realm-late fix); CHK-00264 on Forever only (string `tools/testkit/fixtures/example.txt`, run `3.9.0.162-1`; TBC string deferred, issue #287); UX item TK-UX-09; then review and merge the PR (after 3.9.0.161).
