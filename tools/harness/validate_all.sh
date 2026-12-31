@@ -455,6 +455,9 @@ fi
 # only when the rule is on or members are needed. 3.9.0.165 ships OLYMPUS
 # with no members, so the member logic runs on the 3.9.0.163 list
 # (PSS_MANAGED_DATA, run.lua) and the shipped list has its own check.
+# The Olympus split (3.9.1) runs on the two-group fixture
+# (fixtures/managed-groups.lua and its manifest), and its upgrade on the
+# fixtures/olympus_*_sv.lua saves.
 managed_fixture="$here/fixtures/managed-3.9.0.163.lua"
 if section "Communities on demand"; then
 out=$(PSS_MANAGED_DATA="$managed_fixture" lua5.1 "$here/run.lua" . - - "$here/check_communities.lua" 2>&1 | grep -v '^|cff')
@@ -469,6 +472,14 @@ echo "$out" | grep -q "PASS seam" || fail=1
 out=$(lua5.1 "$here/run.lua" . "$here/fixtures/managed_retire_sv.lua" - "$here/check_communities_shipped.lua" 2>&1 | grep -v '^|cff')
 echo "$out"
 echo "$out" | grep -q "PASS communities shipped" || fail=1
+out=$(PSS_MANAGED_DATA="$here/fixtures/managed-groups.lua" PSS_MANAGED_MANIFEST="$here/fixtures/managed-groups-manifest.lua" lua5.1 "$here/run.lua" . - - "$here/check_olympus_split.lua" 2>&1 | grep -v '^|cff')
+echo "$out" | grep -E "PASS|FAIL"
+echo "$out" | grep -q "^PASS olympus split" || fail=1
+for c in on off fmt1; do
+	out=$(PSS_OLY_CASE=$c lua5.1 "$here/run.lua" . "$here/fixtures/olympus_${c}_sv.lua" - "$here/check_olympus_upgrade.lua" 2>&1 | grep -v '^|cff')
+	echo "$out" | grep -E "PASS|FAIL"
+	echo "$out" | grep -q "^PASS olympus upgrade $c" || fail=1
+done
 # the same save left at step 12 by the 3.9.0.164 test build: step 14 removes the guilds (3.9.1.167)
 sed 's/step = 11, version = "3.9.0.163"/step = 12, version = "3.9.0.164"/' "$here/fixtures/managed_retire_sv.lua" > "$work/managed-164.lua"
 out=$(lua5.1 "$here/run.lua" . "$work/managed-164.lua" - "$here/check_communities_shipped.lua" 2>&1 | grep -v '^|cff')
@@ -868,6 +879,7 @@ if [ -n "$PSS_REAL_SAVES" ]; then
 		$fe lua5.1 "$here/run.lua" . "$work/real-1.lua" "$work/real-2.lua" "$here/check_real.lua" | grep -v '^|cff' || fail=1
 		$fe lua5.1 "$here/check_real.lua" "$sv" "$work/real-2.lua" || fail=1
 		out=$(lua5.1 "$here/check_managed_real.lua" "$sv" "$work/real-2.lua"); echo "$out"; echo "$out" | grep -q '^PASS' || fail=1
+		out=$(lua5.1 "$here/check_olympus_real.lua" "$sv" "$work/real-2.lua"); echo "$out"; echo "$out" | grep -q '^PASS' || fail=1
 		$fe lua5.1 "$here/run.lua" . "$work/real-2.lua" - "$here/check_validate.lua" | grep -v '^|cff' || fail=1
 		out=$($fe lua5.1 "$here/run.lua" . "$sv" - "$here/check_names.lua" 2>&1 | grep -v '^|cff')
 		echo "$out" | grep -E "names:|PASS|FAIL"
