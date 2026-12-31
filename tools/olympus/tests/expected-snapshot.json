@@ -1,0 +1,85 @@
+{
+	"v": 1,
+	"region": "us",
+	"namespace": "profile-forever-us",
+	"total": 16,
+	"subs": {
+		"NA-PVE-Alliance": 7,
+		"NA-PVE-Horde": 3,
+		"NA-PVP-Alliance": 4,
+		"NA-PVP-Horde": 2
+	},
+	"guilds": [
+		{
+			"name": "DARK OLYMPUS",
+			"slug": "dark-olympus",
+			"ruleset": 2,
+			"realm": "Camwowau1realm1pve",
+			"faction": "HORDE",
+			"sub": "NA-PVE-Horde",
+			"member_count": 3,
+			"members": [
+				"Ozzy Rebourne",
+				"Soard Sol",
+				"\u00d0uckbank Forever"
+			]
+		},
+		{
+			"name": "OLYMPUS I",
+			"slug": "olympus-i",
+			"ruleset": 2,
+			"realm": "Camwowau1realm1pve",
+			"faction": "ALLIANCE",
+			"sub": "NA-PVE-Alliance",
+			"member_count": 4,
+			"members": [
+				"Moonlight Shadows",
+				"R\u00f6ach K\u00efng",
+				"Savvy Dad",
+				"Smite Memaybe"
+			]
+		},
+		{
+			"name": "OLYMPUS II",
+			"slug": "olympus-ii",
+			"ruleset": 2,
+			"realm": "Camwowau1realm1pve",
+			"faction": "ALLIANCE",
+			"sub": "NA-PVE-Alliance",
+			"member_count": 3,
+			"members": [
+				"Cursed Infinity",
+				"Moonlight Shadows",
+				"Svolder Risto"
+			]
+		},
+		{
+			"name": "OLYMPUS PVP",
+			"slug": "olympus-pvp",
+			"ruleset": 1,
+			"realm": "Camwowau1realm2pvp",
+			"faction": "ALLIANCE",
+			"sub": "NA-PVP-Alliance",
+			"member_count": 4,
+			"members": [
+				"Atr\u00eaya Arroway",
+				"Blackthorn Rose",
+				"Daddy Dps",
+				"Sooty Fte"
+			]
+		},
+		{
+			"name": "Olympus XXL",
+			"slug": "olympus-xxl",
+			"ruleset": 1,
+			"realm": "Camwowau1realm2pvp",
+			"faction": "HORDE",
+			"sub": "NA-PVP-Horde",
+			"member_count": 2,
+			"members": [
+				"Sivam Moorthy",
+				"Warr Bo"
+			]
+		}
+	]
+}

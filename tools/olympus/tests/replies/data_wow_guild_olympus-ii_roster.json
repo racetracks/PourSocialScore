@@ -1,0 +1,28 @@
+{
+ "members": [
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/svolder-risto?namespace=profile-forever-us"
+    },
+    "name": "Svolder"
+   }
+  },
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/cursed-infinity?namespace=profile-forever-us"
+    },
+    "name": "Cursed"
+   }
+  },
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/moonlight-shadows?namespace=profile-forever-us"
+    },
+    "name": "Moonlight"
+   }
+  }
+ ]
+}

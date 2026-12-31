@@ -1,0 +1,11 @@
+{
+ "faction": {
+  "type": "HORDE"
+ },
+ "member_count": 3,
+ "name": "DARK OLYMPUS",
+ "ruleset": {
+  "id": 2,
+  "name": "Normal"
+ }
+}

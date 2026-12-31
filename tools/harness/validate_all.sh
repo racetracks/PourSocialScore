@@ -475,6 +475,11 @@ echo "$out" | grep -q "PASS communities shipped" || fail=1
 out=$(PSS_MANAGED_DATA="$here/fixtures/managed-groups.lua" PSS_MANAGED_MANIFEST="$here/fixtures/managed-groups-manifest.lua" lua5.1 "$here/run.lua" . - - "$here/check_olympus_split.lua" 2>&1 | grep -v '^|cff')
 echo "$out" | grep -E "PASS|FAIL"
 echo "$out" | grep -q "^PASS olympus split" || fail=1
+# the Olympus sync tools (O3): fetch.py on the recorded API replies, guard.py,
+# the builder's --json and the built file in game (Forever); no network
+out=$(sh "$here/../olympus/test_olympus.sh" 2>&1)
+echo "$out" | grep -E "PASS|FAIL"
+echo "$out" | grep -q "^PASS olympus tools" || fail=1
 for c in on off fmt1; do
 	out=$(PSS_OLY_CASE=$c lua5.1 "$here/run.lua" . "$here/fixtures/olympus_${c}_sv.lua" - "$here/check_olympus_upgrade.lua" 2>&1 | grep -v '^|cff')
 	echo "$out" | grep -E "PASS|FAIL"

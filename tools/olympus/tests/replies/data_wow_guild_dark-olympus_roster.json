@@ -1,0 +1,28 @@
+{
+ "members": [
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/ozzy-rebourne?namespace=profile-forever-us"
+    },
+    "name": "Ozzy"
+   }
+  },
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/soard-sol?namespace=profile-forever-us"
+    },
+    "name": "Soard"
+   }
+  },
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/%C3%B0uckbank-forever?namespace=profile-forever-us"
+    },
+    "name": "\u00d0uckbank"
+   }
+  }
+ ]
+}

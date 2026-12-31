@@ -1,0 +1,11 @@
+{
+ "faction": {
+  "type": "ALLIANCE"
+ },
+ "member_count": 3,
+ "name": "OLYMPUS II",
+ "ruleset": {
+  "id": 2,
+  "name": "Normal"
+ }
+}
