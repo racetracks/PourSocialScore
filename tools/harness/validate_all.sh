@@ -821,7 +821,7 @@ for ver in 3.4.1.99 3.4.1.46; do
 $(PSS_PHASE=check PSS_LOGIN_OUT="$work/fw-1.out" PSS_FW_EXPORT="$work/fw-export.txt" lua5.1 "$here/run.lua" . "$work/fw-1.lua" "$work/fw-2-$ver.lua" "$here/check_forward.lua" 2>&1 | grep -v '^|cff')
 $(lua5.1 "$here/check_forward.lua" "$work/fw-2-$ver.lua" 2>&1)"
 	echo "$out" | grep -E "PASS|FAIL"
-	for p in plant check after; do echo "$out" | grep -q "PASS forward $p" || fail=1; done
+	for p in plant check after; do echo "$out" | grep -q "PASS forward $p" || { echo "FAIL forward $p ($ver): no PASS line"; echo "$out" | grep -E "^lua5\.1: " | head -3; fail=1; }; done
 done
 rm -rf "$work/src-3.4.0.29"; mkdir -p "$work/src-3.4.0.29"
 git archive 149625b | tar -x -C "$work/src-3.4.0.29"

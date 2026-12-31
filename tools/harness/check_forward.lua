@@ -72,7 +72,16 @@ if phase == "after" then
 	check(O.newerOption == true, "the newer option is gone")
 	check(O.addonSets and O.addonSets[5] == "3Newer\nAtlas" and O.addonSets[6] == "1Old\nAtlas", "the addon sets are gone or changed")
 	check(O.addonLock and O.addonLock["3"] == "Other" and O.addonView == "newerview", "the addon lock list or view is gone or changed")
-	check(PSS_CharDB and PSS_CharDB.newerKey and PSS_CharDB.newerKey[1] == 1 and PSS_CharDB.addonSets[1] == "Mine\nAtlas", "the per-character store is gone or changed")
+	-- the per-character sets stay as saved, or (Addon Manager on, the default from 3.9.1.167) upgrade step 11
+	-- moves them to this character's owned key; the store's unknown key is kept either way
+	local CD = PSS_CharDB
+	local moved = CD and CD.addonSets == nil and type(O.addonSetsOf) == "table"
+	if moved then
+		moved = false
+		for _, v in pairs(O.addonSetsOf) do if type(v) == "string" and v:find("Mine\nAtlas", 1, true) then moved = true end end
+	end
+	check(CD and CD.newerKey and CD.newerKey[1] == 1 and (moved or type(CD.addonSets) == "table" and CD.addonSets[1] == "Mine\nAtlas"),
+		"the per-character store is gone or changed")
 	check(PourSocialScoreDB.upgrade.newerRec == 1, "the upgrade record's newer field is gone")
 	check(R.builtinRules.PSS0099 == true and C.builtinStats.PSS0099 and C.builtinStats.PSS0099.count == 3,
 		"a newer built-in rule's state is gone")
