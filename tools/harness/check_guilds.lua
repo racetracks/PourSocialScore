@@ -87,7 +87,13 @@ end
 if V.rows[1] and V.rows[1].managedHeader then
 	-- the Managed Communities row: a click closes it, and selects it
 	local mh = V.rows[1]
-	check(mh.open, "Managed Communities row starts closed")
+	-- a real save may keep the row closed (the player closed it): it starts as saved, and is opened first
+	local shut = PourSocialScoreDB.guildGroupOpen and PourSocialScoreDB.guildGroupOpen[M.PSS_GUILD_MANAGED_SHUT] ~= nil
+	check(mh.open == not shut, "Managed Communities row does not start as saved")
+	if shut then
+		clickAt(1)
+		check(V.rows[1].open, "Managed Communities row did not open")
+	end
 	clickAt(1)
 	check(V.selKind == "managed" and not V.rows[1].open and pane.group:IsShown(), "Managed Communities row click")
 	local gp = pane.group

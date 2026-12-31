@@ -112,14 +112,18 @@ for _, sv in ipairs(saves) do
 				bad = bad + 1; fail("jrnreal" .. m .. " " .. sv .. ": unreadable save")
 			else
 				local W = b.PSS_WarehouseDB
+				-- a save written with the Journal on (3.9.0.155 and later) already holds jrn and whh: a login keeps them as they were
+				local A = type(a.PSS_WarehouseDB) == "table" and a.PSS_WarehouseDB or {}
+				local had = not (empty(A.jrn) and empty(A.whh))
+				local same = type(W) == "table" and ser(W.jrn) == ser(A.jrn) and ser(W.whh) == ser(A.whh)
 				local cb = counters(b)
 				if m == "off" then ref = cb end
 				if (m == "off" and sv:find("/3%.8%.", 1) and counters(a) ~= cb) or (m == "on" and cb ~= ref) then
 					bad = bad + 1; fail("jrnreal" .. m .. " " .. sv .. ": a counter changed")
-				elseif m == "off" and type(W) == "table" and (W.jrn ~= nil or W.whh ~= nil) then
-					bad = bad + 1; fail("jrnrealoff " .. sv .. ": jrn or whh created with the Journal off")
-				elseif m == "on" and type(W) == "table" and not (empty(W.jrn) and empty(W.whh)) then
-					bad = bad + 1; fail("jrnrealon " .. sv .. ": jrn or whh not empty after a login")
+				elseif m == "off" and type(W) == "table" and not same and (W.jrn ~= nil or W.whh ~= nil) then
+					bad = bad + 1; fail("jrnrealoff " .. sv .. ": jrn or whh created or changed with the Journal off")
+				elseif m == "on" and type(W) == "table" and (had and not same or not had and not (empty(W.jrn) and empty(W.whh))) then
+					bad = bad + 1; fail("jrnrealon " .. sv .. ": jrn or whh changed by a login")
 				end
 			end
 		end
@@ -140,9 +144,16 @@ local function replAll(t, from, to)
 	if not from or from == "" then return t end
 	return (t:gsub(plain(from), (to:gsub("%%", "%%%%"))))
 end
+-- The upgrade record's at and version are masked: the base keeps the record of a save a newer build wrote
+-- (3.9.0.155 and later, forward compatible) while this build stamps its own; step is still compared.
 local function maskTimes(t)
 	local o = {}
+	local upg = false
 	for l in (t .. "\n"):gmatch("([^\n]*)\n") do
+		if l == '\t["upgrade"] = {' then upg = true elseif upg and l == "\t}," then upg = false end
+		if upg then
+			l = l:gsub('^(\t\t%["at"%] = )%-?%d+', "%1N"):gsub('^(\t\t%["version"%] = )".*"', "%1V")
+		end
 		if l:find("pss.upg", 1, true) then
 			l = l:gsub("ms=%-?%d+%.?%d*", "ms=N")
 			if l:find("\t", 1, true) then
