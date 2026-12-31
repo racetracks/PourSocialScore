@@ -652,6 +652,45 @@ local STEPS = {
 			},
 		},
 	},
+	-- 15 (3.9.1): the Asmongold rule gains four sub-rules; a save with the
+	-- rule on has them on. A format-1 save still holds the rule in its
+	-- filterList row. builtinRules is created only when a sub-rule is set.
+	-- Safe twice: a second run finds no unset sub-rule.
+	{
+		id = 15,
+		parts = {
+			{
+				feature = "managed",
+				fields = function()
+					local n = 0
+					for _, grp in ipairs((addon.MANAGED and addon.MANAGED.groups) or {}) do
+						if grp.subs then
+							local rules = db.builtinRules
+							local on = rules and rules[grp.id]
+							if on == nil and db.filterID then
+								for i, id in pairs(db.filterID) do
+									if id == grp.id then on = db.filterActive and db.filterActive[i] end
+								end
+							end
+							if on == true then
+								for _, sub in ipairs(grp.subs) do
+									if not rules then
+										rules = {}
+										db.builtinRules = rules
+									end
+									if rules[sub.id] == nil then
+										rules[sub.id] = true
+										n = n + 1
+									end
+								end
+							end
+						end
+					end
+					tally("managed", "subrules", n)
+				end,
+			},
+		},
+	},
 }
 
 M.PSS_UPGRADE_STEPS = #STEPS
@@ -868,7 +907,7 @@ local PHRASES = {
 	filters = { "reset", "lists", "ids", "customIds", "unlinked", "unusable" },
 	players = { "lists", "renamed", "camelot", "listRecords", "listDuplicates", "toGuilds", "tidied", "declines", "blizzardTicks", "flags", "noRealm" },
 	guilds = { "scanFields", "camelot", "capped", "unusable" },
-	managed = { "rules", "retired", "members" },
+	managed = { "rules", "retired", "members", "subrules" },
 	history = { "formats", "tidied" },
 	options = { "switchedOff", "places", "unusable" },
 	addons = { "moved", "kept" },
