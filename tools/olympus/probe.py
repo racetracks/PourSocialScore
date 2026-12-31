@@ -55,8 +55,34 @@ def indexes(tok):
 			for r in n[:40]:
 				print("  %s" % json.dumps({k: r.get(k) for k in ("name", "slug", "id", "href") if k in r}))
 
+def known(tok):
+	# Forever has no realm names: try realmless and region-style paths on known
+	# characters and guilds (armory: /forever/us/armory/character/<name>)
+	chars = ["pop-reck", "woke-news"]
+	guilds = ["not-optimal", "chicken-crimpy-crew", "olympus"]
+	realms = ["us", "forever", "forever-us", "na", "1", "16", "6801", "camwowus1realm1pve", "camwowus1realm2pvp", "camwowus1realm1pvp", "camwowus1realm2pve"]
+	paths = []
+	for c in chars:
+		paths.append("/profile/wow/character/%s" % c)
+		paths += ["/profile/wow/character/%s/%s" % (r, c) for r in realms]
+	for g in guilds:
+		paths += ["/data/wow/guild/%s" % g, "/data/wow/guild/%s/roster" % g]
+		paths += ["/data/wow/guild/%s/%s" % (r, g) for r in realms] + ["/data/wow/guild/%s/%s/roster" % (r, g) for r in realms]
+	for path in paths:
+		for ns in ("profile-forever-us",):
+			st, d = get(tok, path, namespace=ns, locale="en_US")
+			if st != 404:
+				keys = sorted(d.keys())[:12] if d else []
+				print("KNOWN %s %s: %s %s" % (ns, path, st, keys))
+				if d and "realm" in d:
+					print("  realm %s" % json.dumps(d["realm"])[:300])
+				if d and "members" in d:
+					print("  members %d" % len(d["members"]))
+	print("KNOWN done, %d paths" % len(paths))
+
 def main():
 	tok = token()
+	known(tok)
 	indexes(tok)
 	if os.environ.get("PROBE_FULL") != "1":
 		return 0
