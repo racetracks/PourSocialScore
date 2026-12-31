@@ -3,7 +3,8 @@
 	"preReleases": [
 		{ "version": "3.9.1.165", "pr": 292 },
 		{ "version": "3.9.1.166", "pr": 292 },
-		{ "version": "3.9.1.167", "pr": 292 }
+		{ "version": "3.9.1.167", "pr": 292 },
+		{ "version": "3.9.1.168", "pr": 294 }
 	],
 	"releases": [
 		{

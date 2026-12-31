@@ -457,9 +457,15 @@ local function ruleUnusable(g)
 	return u[g] == true
 end
 
+-- shipped guild rule -> the sub-rule that switches it (not saved)
+local subOfRule = setmetatable({}, { __mode = "k" })
+
 local function guildRuleActive(g)
 	if type(g) ~= "table" or not g.enabled or ruleUnusable(g) then return false end
-	if g.managed then return M.PSS_ManagedGroupActive ~= nil and M.PSS_ManagedGroupActive(g.managed) end
+	if g.managed then
+		if subOfRule[g] then return M.PSS_ManagedSubActive ~= nil and M.PSS_ManagedSubActive(g.managed, subOfRule[g]) end
+		return M.PSS_ManagedGroupActive ~= nil and M.PSS_ManagedGroupActive(g.managed)
+	end
 	return true
 end
 M.PSS_GuildRuleActive = guildRuleActive
@@ -741,8 +747,8 @@ M.PSS_MergeMemberBlockData = mergeBlockData
 --
 -- The shipped lists are read-only groups of guilds ("Olympus")
 -- with their members. Each group has a built-in rule on the Chat Filters tab
--- (InfluencerGuild=<Name>) that switches the whole group on or off, and a
--- collapsible entry on the Guild Ignore List.
+-- (ManagedCommunity=<Name>) that switches the whole group on or off, sub-rules
+-- that each switch part of its guilds, and a collapsible entry on the Guild Ignore List.
 --
 -- Only the DELTA is saved in PourSocialScoreDB:
 --   * the guild rule records themselves (settings, W I G P C, Scan Fields)
@@ -760,9 +766,10 @@ M.PSS_MergeMemberBlockData = mergeBlockData
 -- https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/11/10/08-14-00-Tue-epic-turing-wqqpmr/projects/managed-communities/specs/managed-communities.md#dec-00443
 -- 3.9.0.165: PSS_Communities.lua in the core holds only the group
 -- descriptors (each group's rule). The guild names and counts, the member
--- lists and their index are in the on-demand PourSocialScore_Communities
--- addon (addon.MANAGED_DATA; the guilds are added to the descriptors as it
--- loads, so until then the guild-level table below knows no guild),
+-- lists and their index are in the group's on-demand member addon
+-- (PSS_Communities_Olympus; addon.MANAGED_DATA; the guilds are added to the
+-- descriptors by the community part's Attach, so until then the guild-level
+-- table below knows no guild),
 -- loaded when a group's rule is on (login or ticked) or when you work with
 -- guild members (members window, scans, /who capture, removing, seeing a
 -- member of a shipped guild in the world). Chat never loads it: with the
@@ -775,14 +782,14 @@ G.normalizeGuild, G.canonPlayer, G.memberCanon, G.memberPlayerKey = normalizeGui
 G.newShippedRecord, G.shippedOnly, G.shippedCanon, G.shippedRule = newShippedRecord, shippedOnly, shippedCanon, shippedRule
 local MANAGED = addon.MANAGED or { groups = {} }
 local managed = nil				-- guild-level data, built on first use
-local ensureManagedData			-- loads PourSocialScore_Communities (below)
+local ensureManagedData			-- loads the community part and member lists (below)
 
 -- Guild-level data (cheap: one entry per guild). The per-member index and
 -- the member lists are in the community part (between the markers below).
 local function buildManaged()
 	if managed then return managed end
 	local data = addon.MANAGED_DATA
-	managed = { groupOf = {}, guildName = {}, groups = {}, count = {}, gkeys = {}, data = data }
+	managed = { groupOf = {}, subOf = {}, guildName = {}, groups = {}, count = {}, gkeys = {}, data = data }
 	for _, grp in ipairs(MANAGED.groups or {}) do
 		managed.groups[grp.key] = grp
 		local gkeys = {}
@@ -792,6 +799,7 @@ local function buildManaged()
 			if gkey then
 				managed.groupOf[gkey] = grp.key
 				managed.guildName[gkey] = entry.name
+				managed.subOf[gkey] = entry.sub
 				managed.count[gkey] = tonumber(entry.n) or 0
 			end
 		end
@@ -801,6 +809,7 @@ local function buildManaged()
 end
 G.guildLevel = buildManaged
 G.ensureGuild = ensureGuild
+G.setSub = function(g, subKey) subOfRule[g] = subKey end
 
 -- Wrappers: call the community part when it is there, else answer "not loaded".
 local function shippedOf(ck)
@@ -930,14 +939,18 @@ M.PSS_PruneManagedMarks = function()
 	return part().PruneMarks(true)
 end
 
--- Load the shipped member lists (PourSocialScore_Communities) if they are
--- not loaded yet. Returns true when they are available.
+-- Load the community part and each group's member lists if they are not
+-- loaded yet. Returns true when they are available.
 ensureManagedData = function()
 	if part() and part().Loaded() then part().PruneMarks() return true end
-	if not addon.MANAGED_DATA and not (M.PSS_Need and M.PSS_Need("Communities")) then return false end
+	if not (M.PSS_Need and M.PSS_Need("Communities")) then return false end
+	for _, grp in ipairs(MANAGED.groups or {}) do
+		if grp.addon and not (addon.MANAGED_DATA and addon.MANAGED_DATA[grp.key]) then M.PSS_NeedAddon(grp.addon) end
+	end
 	managed = nil
 	memberCountGen = memberCountGen + 1
 	if not part() then return false end
+	part().Attach()
 	local ok = part().Build()
 	if ok then
 		part().PruneMarks()

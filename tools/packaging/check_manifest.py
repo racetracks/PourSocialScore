@@ -116,7 +116,7 @@ def check(root, warn=None):
 		n = f.get("folder")
 		if not os.path.isfile(os.path.join(root, n, n + ".toc")):
 			out.append("addons.json: %s has no %s.toc" % (n, n))
-		if n not in CORE and not re.match(r"^PSS_[A-Z][A-Za-z0-9]*$", str(n)):
+		if n not in CORE and not re.match(r"^PSS_[A-Z][A-Za-z0-9_]*$", str(n)):
 			out.append("addons.json: %s: new addon folders start with PSS_ (docs/pss/02_RULES.md)" % n)
 		if f.get("package") not in byid:
 			out.append("addons.json: %s.package: must be an existing package id" % n)

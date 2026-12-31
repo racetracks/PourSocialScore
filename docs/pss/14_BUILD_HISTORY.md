@@ -46,6 +46,22 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 ## Builds
 <!-- builds: newest first; tools/build_history.py roll writes here -->
 
+### 3.9.1.168 - Managed Communities: Asmongold rule with four sub-rules (NA PvP and PvE, Alliance and Horde); its member list is its own addon, loaded only when the rule is on
+
+- Branch: `claude/olympus-o2-split`; [PR #294](https://github.com/racetracks/PourSocialScore/pull/294).
+- What changed and why: Managed Communities: Asmongold rule with four sub-rules (NA PvP and PvE, Alliance and Horde); its member list is its own addon, loaded only when the rule is on.
+  - Rule `ManagedCommunity=Asmongold` with sub-rules NA-PVP-Alliance, NA-PVE-Alliance, NA-PVP-Horde, NA-PVE-Horde; members in `PSS_Communities_Olympus` (load on demand); one shipped guild, OLYMPUS, with no members ([plan](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#4-design)).
+  - Save change: upgrade step 15 (`PourSocialScore/PSS_Upgrade.lua`) turns the four sub-rules on where the rule was on; the author's OK is plan decision 9.
+  - Builder `tools/PSS_BuildManaged.lua`: group spec with `addon` and `subs`, `--fixture`.
+- Docs updated: `docs/pss/06_STATUS_AND_NEXT.md`, `docs/pss/01_HANDOVER.md`, `docs/pss/07_HARNESS.md`, `readme.txt`, `history.txt`, this entry.
+- Tests run: in the PR.
+- Not shown by the simulation: the real `LoadAddOn` timing; the drawing of the five Chat Filters rows.
+- In-game checks: in the PR: both community addons not loaded with every Asmongold rule off; the parent turns all four sub-rules on and loads them; the parent goes off with the last sub-rule; the upgrade report shows "4 sub-rule(s) turned on with their community rule" on a save that had the rule on.
+
+### 3.9.1.167 (from 06 Now)
+
+**3.9.1.167, Managed Communities cleanup for 3.9.0.164 saves; Addon Manager on by default (branch `claude/busy-euler-jjork2`, PR #292, with 3.9.1.165 and 3.9.1.166):** upgrade step 14 runs step 12's removal again for saves the 3.9.0.164 test build left at step 12; `useAddons` defaults to on. 3.9.1.166 (Forever "First Last" keeps its space; step 13) and 3.9.1.165 (Managed Communities: OLYMPUS only, empty; step 12) ride in the same PR. The details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
+
 ### 3.9.1.167 - Managed Communities cleanup for 3.9.0.164 saves; Addon Manager on by default
 
 - Branch: `claude/busy-euler-jjork2`; [PR #292](https://github.com/racetracks/PourSocialScore/pull/292), with 3.9.1.165 and 3.9.1.166 (combined builds row above).
@@ -135,18 +151,7 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 - Not shown by the simulation: the runner and the developer-mode checkbox in the real client; string import on Forever.
 - In-game checks: CHK-00263 and CHK-00265 on Forever only (TBC deferred, issue #287); UX items TK-UX-06, 07, 08, 10, 11, 12, 14.
 
-### 3.9.0.160 (from 06 Now)
-
-**3.9.0.160, PSS TestKit codec, store, list and detail (branch `claude/wizardly-meitner-i2lr2q`, PR #286):** PSS TestKit codec, saved run store, seven services, run list and detail pane, the `tools/testkit/` string tools and the kit-package version fix (K160a to K160g); no change for players; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
-
-### 3.9.0.160 - PSS TestKit codec, store, list and detail
-
-- Branch: `claude/wizardly-meitner-i2lr2q`; [PR #286](https://github.com/racetracks/PourSocialScore/pull/286).
-- What changed and why: kit files `PSS_TK_Codec.lua` (K160a), `PSS_TK_Store.lua` (K160b), `PSS_TK_Detail.lua` (K160d) and window and text changes (K160c); `tools/testkit/make_string.py`, `check_strings.py`, `test_tools.py` with fixtures (K160e); `check_testkit.lua` now 14 tests (K160f); K160g fixes the version record so a kit package line stays `TK.1` after a bump (`tools/versions.py:49-83`, `save`); three new lines in `tools/toc/manifest.txt:143` and the regenerated kit TOCs.
-- Docs updated: `docs/pss/06_STATUS_AND_NEXT.md`, `docs/pss/07_HARNESS.md`, scratch code map `06_Architecture.md` and `00_Changelog.md` (rows for K160d, K160e and K160g).
-- Tests run: `sh tools/check_rules.sh`, `sh tools/harness/validate_all.sh` with real saves, `lua5.1 tools/harness/check_testkit.lua` (14 passed), `python3 tools/testkit/test_tools.py`.
-- Not shown by the simulation: the run list and detail pane in the real client; string import on Forever and TBC.
-- In-game checks: CHK-00265 (Forever and TBC, `example.txt`); UX items TK-UX-02 to TK-UX-05, TK-UX-13, TK-UX-17.
+Builds from 3.9.0.160 down: `reference/14_build-history-to-3.9.0.160.md` and the files under Older history.
 
 ## Older history
 - 3.9.0.158 to 3.9.0.159: [`reference/14_build-history-3.9.0.158-to-3.9.0.159.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.0.158-to-3.9.0.159.md)

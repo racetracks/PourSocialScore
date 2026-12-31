@@ -455,6 +455,9 @@ fi
 # only when the rule is on or members are needed. 3.9.0.165 ships OLYMPUS
 # with no members, so the member logic runs on the 3.9.0.163 list
 # (PSS_MANAGED_DATA, run.lua) and the shipped list has its own check.
+# The Olympus split (3.9.1) runs on the two-group fixture
+# (fixtures/managed-groups.lua and its manifest), and its upgrade on the
+# fixtures/olympus_*_sv.lua saves.
 managed_fixture="$here/fixtures/managed-3.9.0.163.lua"
 if section "Communities on demand"; then
 out=$(PSS_MANAGED_DATA="$managed_fixture" lua5.1 "$here/run.lua" . - - "$here/check_communities.lua" 2>&1 | grep -v '^|cff')
@@ -469,6 +472,14 @@ echo "$out" | grep -q "PASS seam" || fail=1
 out=$(lua5.1 "$here/run.lua" . "$here/fixtures/managed_retire_sv.lua" - "$here/check_communities_shipped.lua" 2>&1 | grep -v '^|cff')
 echo "$out"
 echo "$out" | grep -q "PASS communities shipped" || fail=1
+out=$(PSS_MANAGED_DATA="$here/fixtures/managed-groups.lua" PSS_MANAGED_MANIFEST="$here/fixtures/managed-groups-manifest.lua" lua5.1 "$here/run.lua" . - - "$here/check_olympus_split.lua" 2>&1 | grep -v '^|cff')
+echo "$out" | grep -E "PASS|FAIL"
+echo "$out" | grep -q "^PASS olympus split" || fail=1
+for c in on off fmt1; do
+	out=$(PSS_OLY_CASE=$c lua5.1 "$here/run.lua" . "$here/fixtures/olympus_${c}_sv.lua" - "$here/check_olympus_upgrade.lua" 2>&1 | grep -v '^|cff')
+	echo "$out" | grep -E "PASS|FAIL"
+	echo "$out" | grep -q "^PASS olympus upgrade $c" || fail=1
+done
 # the same save left at step 12 by the 3.9.0.164 test build: step 14 removes the guilds (3.9.1.167)
 sed 's/step = 11, version = "3.9.0.163"/step = 12, version = "3.9.0.164"/' "$here/fixtures/managed_retire_sv.lua" > "$work/managed-164.lua"
 out=$(lua5.1 "$here/run.lua" . "$work/managed-164.lua" - "$here/check_communities_shipped.lua" 2>&1 | grep -v '^|cff')
@@ -505,6 +516,10 @@ section "split"
 rm -rf "$work/src-prev"; mkdir -p "$work/src-prev"
 git archive c5c8296 | tar -x -C "$work/src-prev"
 git show 3cf8ed6:PourSocialScore_Communities/PSS_GuildIgnore_Managed.lua > "$work/managed-pre-n3.lua"
+# the built-ins this tree adds over the previous one count as filters (3.9.1.168)
+newb=$(grep -c 'id = "PSSG' PourSocialScore/PSS_Communities.lua)
+oldb=$(cat "$work/src-prev/PourSocialScore/PSS_Communities.lua" 2>/dev/null | grep -c 'id = "PSSG')
+newb=$((newb - oldb))
 splitsaves=; full && splitsaves="$work/sv-2.0.1.lua $work/sv-2.0.40.lua $work/sv-2.0.44.lua $work/sv-gr-2.0.44.lua"
 # (2.0-layout saves only: a 3.x save already has PSS_OptionsDB, and the
 # old build cannot read it)
@@ -528,9 +543,13 @@ for sv in $splitsaves; do
 	# names now counts on its own, surname_stored.lua)
 	drop=$((196 - $(lua5.1 "$here/surname_stored.lua" "$work/managed-pre-n3.lua" "$sv")))
 	lua5.1 "$here/run.lua" "$work/src-prev" "$sv" - "$here/dump_counts.lua" 2>&1 | grep '^N ' | grep -v "^N optionsSet=\|^N kept\|^N logLines\|^N stats24h" |
-		awk -F= -v drop=$drop '$1 == "N membersShown" { print $1 "=" $2 - drop; next } { print }' | ownonly > "$work/split-a.txt"
+		awk -F= -v drop=$drop -v newb=$newb '$1 == "N membersShown" { print $1 "=" $2 - drop; next } $1 == "N filters" { print $1 "=" $2 + newb; next } { print }' | ownonly > "$work/split-a.txt"
 	lua5.1 "$here/run.lua" . "$sv" "$work/split-1.lua" "$here/dump_counts.lua" > "$work/split-b.txt" 2>&1
 	lua5.1 "$here/run.lua" . "$work/split-1.lua" - "$here/dump_counts.lua" > "$work/split-c.txt" 2>&1
+	# step 15 turns on the sub-rules of a save with the parent rule on (decision 9)
+	subon=$(sed -n 's/.*[^0-9]\([0-9][0-9]*\) sub-rule(s) turned on with their community rule.*/\1/p' "$work/split-b.txt")
+	awk -F= -v subon=${subon:-0} '$1 == "N filtersBuiltinOn" { print $1 "=" $2 + subon; next } { print }' "$work/split-a.txt" > "$work/split-a2.txt"
+	mv "$work/split-a2.txt" "$work/split-a.txt"
 	if [ -s "$work/split-a.txt" ] && grep '^N ' "$work/split-b.txt" | grep -v '^N leftMarks=\|^N kept\|^N logLines' | ownonly | diff "$work/split-a.txt" - > /dev/null &&
 		grep '^N ' "$work/split-c.txt" | grep -v '^N leftMarks=\|^N kept\|^N logLines' | ownonly | diff "$work/split-a.txt" - > /dev/null &&
 		[ "$(grep -c 'Saved data moved to PourSocialScore_Options' "$work/split-b.txt")" = 1 ] &&
@@ -868,6 +887,7 @@ if [ -n "$PSS_REAL_SAVES" ]; then
 		$fe lua5.1 "$here/run.lua" . "$work/real-1.lua" "$work/real-2.lua" "$here/check_real.lua" | grep -v '^|cff' || fail=1
 		$fe lua5.1 "$here/check_real.lua" "$sv" "$work/real-2.lua" || fail=1
 		out=$(lua5.1 "$here/check_managed_real.lua" "$sv" "$work/real-2.lua"); echo "$out"; echo "$out" | grep -q '^PASS' || fail=1
+		out=$(lua5.1 "$here/check_olympus_real.lua" "$sv" "$work/real-2.lua"); echo "$out"; echo "$out" | grep -q '^PASS' || fail=1
 		$fe lua5.1 "$here/run.lua" . "$work/real-2.lua" - "$here/check_validate.lua" | grep -v '^|cff' || fail=1
 		out=$($fe lua5.1 "$here/run.lua" . "$sv" - "$here/check_names.lua" 2>&1 | grep -v '^|cff')
 		echo "$out" | grep -E "names:|PASS|FAIL"

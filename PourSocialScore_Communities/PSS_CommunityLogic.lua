@@ -10,23 +10,26 @@ local vcache = setmetatable({}, { __mode = "v" })
 local vkeep = {}
 
 -- The guild list (3.9.0.165): each group's guilds and their shipped member
--- counts live here with the members (PSS_GuildIgnore_Managed.lua); the core
+-- counts live with the members (the group's member addon); the core
 -- keeps only the group descriptors (PourSocialScore/PSS_Communities.lua).
--- They are added to those descriptors as this addon loads, so core's
+-- They are added to those descriptors by P.Attach, so core's
 -- guild-level table (G.guildLevel) knows the guilds from then on.
+-- Attach runs again once a group's member addon has loaded.
 local gsub = string.gsub
-for _, grp in ipairs((addon.MANAGED or {}).groups or {}) do
-	local gdata = addon.MANAGED_DATA and addon.MANAGED_DATA[grp.key]
-	local guilds = {}
-	for gi, list in ipairs(gdata and gdata.guilds or {}) do
-		local packed, n = list.members or "", 0
-		if packed ~= "" then
-			local _, lines = gsub(packed, "\n", "\n")
-			n = lines + 1
+function P.Attach()
+	for _, grp in ipairs((addon.MANAGED or {}).groups or {}) do
+		local gdata = addon.MANAGED_DATA and addon.MANAGED_DATA[grp.key]
+		local guilds = {}
+		for gi, list in ipairs(gdata and gdata.guilds or {}) do
+			local packed, n = list.members or "", 0
+			if packed ~= "" then
+				local _, lines = gsub(packed, "\n", "\n")
+				n = lines + 1
+			end
+			guilds[gi] = { name = list.name, n = n, sub = list.sub }
 		end
-		guilds[gi] = { name = list.name, n = n }
+		grp.guilds = guilds
 	end
-	grp.guilds = guilds
 end
 
 -- The member lists and the index of the guild-level table G.guildLevel()
@@ -259,6 +262,7 @@ function P.EnsureRules()
 		local g = G.ensureGuild(m.guildName[gkey])
 		if g then
 			g.managed = groupKey
+			G.setSub(g, m.subOf[gkey])
 			g.ruleOrigin = g.ruleOrigin or "managed"
 			-- marks are created when needed (tombstone); empty ones are not saved
 			if type(g.managedGone) ~= "table" or next(g.managedGone) == nil then g.managedGone = nil end
@@ -328,4 +332,5 @@ function P.Flush()
 		end
 	end
 end
+P.Attach()
 M.PSS_Community = P
