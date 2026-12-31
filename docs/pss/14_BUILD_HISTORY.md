@@ -48,7 +48,7 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 
 ### 3.9.1.169 - Olympus sync tools: fetch, safety stop and builder for the Asmongold lists (no player change)
 
-- Branch: `claude/olympus-o3-tooling`; PR: none yet.
+- Branch: `claude/olympus-o3-tooling`; [PR #295](https://github.com/racetracks/PourSocialScore/pull/295).
 - What changed and why: Olympus sync build O3 ([plan](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#5-build-plan)): `tools/olympus/fetch.py` (Blizzard API, Forever US, guild and roster by slug; sub-rule from ruleset and faction), `tools/olympus/guard.py` (plan decision 8), `tools/olympus/seeds.json` (119 names plus OLYMPUS I to C, rulesets with their in-game realm), `PSS_BuildManaged.lua --json` (`tools/PSS_BuildManaged.lua:434-566`); member key "First Last-<realm of the ruleset>", decided from the saves (`tools/olympus/README.md#member-key`). Fix: `tools/bump_version.sh` now also bumps the `PSS_Communities_*` TOCs (3.9.1.168's bump left `PSS_Communities_Olympus` behind, which `check_toc.sh` failed). No addon code changes; the shipped list stays empty until O4.
 - Docs updated: `tools/olympus/README.md` (new), `docs/pss/07_HARNESS.md` (Olympus sync tools, changelog), `docs/pss/06_STATUS_AND_NEXT.md`, this entry (and entries 3.9.0.161 to 3.9.0.163 moved to `docs/pss/reference/14_build-history-3.9.0.161-to-3.9.0.163.md`).
 - Tests run: `tools/olympus/test_olympus.sh` (recorded replies, guard stops, builder output = expected file, built file in the Forever harness: `tools/harness/check_olympus_sync.lua`), added to `tools/harness/validate_all.sh`; rules check; full validation with the real saves against main.
