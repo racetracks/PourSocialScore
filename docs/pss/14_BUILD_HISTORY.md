@@ -46,7 +46,7 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 
 ### 3.9.1.165 - Managed Communities: Olympus only, guild list in the Communities addon
 
-- Branch: `claude/busy-euler-jjork2`; PR: none yet.
+- Branch: `claude/busy-euler-jjork2`; [PR #292](https://github.com/racetracks/PourSocialScore/pull/292).
 - What changed and why: the author, 2026-12-31 ([prompt 03](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/03.md), answers 1 to 4 recommended in [prompt 04](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/04.md)): OLYMPUS is the only shipped managed guild, with no members, to be filled later; the managed members and the logic that can move go into `PourSocialScore_Communities`.
   - Data: `PourSocialScore_Communities/PSS_GuildIgnore_Managed.lua` holds one guild, OLYMPUS, no members (written by `tools/PSS_BuildManaged.lua --reindex`); `PourSocialScore/PSS_Communities.lua` is the group descriptor only (no guild list; 33.94 KB to 1.83 KB resident, measured with `loadfile` and `collectgarbage`).
   - Logic moved to `PourSocialScore_Communities/PSS_CommunityLogic.lua`: the guild list is added to the core's descriptors as the addon loads; `P.EnsureRules` (was core `ensureManagedRules`, now run each time the lists load); `P.Retire` (new). Core `PourSocialScore/PSS_GuildIgnoreList.lua` keeps thin wrappers (`M.PSS_EnsureManagedRules`, new `M.PSS_RetireManagedGuilds`) and asks the lists before saying a managed rule is shipped.
@@ -55,9 +55,9 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
   - Guilds tab (`PourSocialScore_Libraries/PSS_GuildQuery.lua`): a shipped group shows with no guilds until its rules first appear.
   - Version line 3.9.1 (a fix after the full release 3.9.0.163, baseline F4); build 165 because 3.9.0.164 took build 164 (its zip is on scratch; its code was never pushed).
 - Docs updated: `docs/pss/06_STATUS_AND_NEXT.md`, `docs/pss/01_HANDOVER.md`, `docs/pss/07_HARNESS.md`, `readme.txt`, `history.txt`, this entry; scratch code map (`documents/code-map/`: generated 14 to 16, and the managed rows of 04 and 09).
-- Tests run: (written in the PR)
+- Tests run: `check_communities_shipped` (fails 6 on main, passes), `check_managed_real` on every real save, the Communities checks with the 3.9.0.163 fixture; validate_all branch 2588 pass / 23 fail, main 2565 / 21, the same set apart from the Spyglass `segcost` timing and the real-save `names` count (both fail on main too); check_rules clean; tui_compare: fewer Guilds rows only (PR #292).
 - Not shown by the simulation: the real AddOns load order and LoadAddOn timing at the upgrade login; the guild invite window closing; chat and combat lockdown timing.
-- In-game checks: (written in the PR)
+- In-game checks: the list in PR #292 (upgrade report line, OLYMPUS only and empty, invite declined, nothing captured, own rules unchanged).
 
 ### 3.9.0.163 (from 06 Now)
 
