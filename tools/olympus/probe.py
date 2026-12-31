@@ -80,9 +80,37 @@ def known(tok):
 					print("  members %d" % len(d["members"]))
 	print("KNOWN done, %d paths" % len(paths))
 
+SEED = ['AMERICAN OLYMPUS', 'CHUDS OF OLYMPUS', 'DARK OLYMPUS', 'HOELYMPUS', 'HOLYPMUS', 'Islamic State of Olympus', 'OLYMPUS', 'OLYMPUS AETERNUM', 'OLYMPUS ALTS', 'Olympus Australia', 'OLYMPUS BADDIES', 'OLYMPUS BALKAN', 'OLYMPUS BETZ', 'OLYMPUS CANADA', 'OLYMPUS CDXX', 'OLYMPUS CLASSIC', 'OLYMPUS CRUSADE', 'OLYMPUS CRUSADERS', 'OLYMPUS CXVII', 'OLYMPUS D', 'OLYMPUS DCLXVI', 'OLYMPUS DEATH SQUAD', 'OLYMPUS DEEZ', 'Olympus Defense Force', 'OLYMPUS DrinksNOCA', 'OLYMPUS DRUNKS', 'OLYMPUS ENG', 'Olympus Engineers', 'OLYMPUS EUROPA', 'OLYMPUS EXEMPLAR', 'OLYMPUS FAMILY', 'OLYMPUS FEMBOY', 'Olympus Firing Squad', 'OLYMPUS FIRINGSQUAD VIlI', 'OLYMPUS FRANCE', 'OLYMPUS GAY', 'OLYMPUS GIGACHADS', 'OLYMPUS GLADIATORS', 'OLYMPUS GOD', 'OLYMPUS GREECE', 'Olympus GWOT Vets', 'Olympus Has Fallen', 'OLYMPUS HEAVEN', 'OLYMPUS HR', 'OLYMPUS HUSSIES', 'OLYMPUS I', 'OLYMPUS ICE', 'OLYMPUS II', 'OLYMPUS INSANE ASYLUM', 'OLYMPUS IRS', 'OLYMPUS ISLAND', 'OLYMPUS IV', 'OLYMPUS IX', 'OLYMPUS IX and IlI IVs', 'OLYMPUS KARENS', 'Olympus Kitchen', 'OLYMPUS L', 'OLYMPUS LEARING CENTER I', 'OLYMPUS LGBTQPLUS', 'OLYMPUS LII', 'OLYMPUS lIl', 'OLYMPUS LIV', 'OLYMPUS LX', 'OLYMPUS LXIX', 'OLYMPUS LXIX CDXX', 'OLYMPUS LXVII', 'OLYMPUS LXX', 'OLYMPUS MAXIMUS', 'OLYMPUS MEGACHUDS', 'OLYMPUS MERCHANTS', 'OLYMPUS METALLURGY', 'OLYMPUS MOGGERS', 'OLYMPUS MOMS', 'Olympus Pipehitters', 'OLYMPUS PLATINUM', 'OLYMPUS PRIME', 'Olympus PVP', 'OLYMPUS REDEEMED', 'OLYMPUS REFUGEES', 'Olympus Reloaded', 'Olympus Royal Guard', 'OLYMPUS SECURITY', 'OLYMPUS SHARIA ENFORCERS', 'Olympus Space Force', 'OLYMPUS SULTANATE', 'OLYMPUS Summit and Stone', 'OLYMPUS USA', 'OLYMPUS USA II', 'OLYMPUS UWU', 'OLYMPUS VETERANS', 'OLYMPUS VI', 'OLYMPUS VII', 'OLYMPUS VllI', 'OLYMPUS VTUBER', 'OLYMPUS VVIP', 'OLYMPUS WAIFUS', 'OLYMPUS WARLORDS', 'OLYMPUS WOW', 'OLYMPUS X', 'OLYMPUS XCV', 'OLYMPUS XI REBORN', 'OLYMPUS XII', 'OLYMPUS XIlI', 'OLYMPUS XIV', 'OLYMPUS XL', 'OLYMPUS XLI', 'Olympus XLIV', 'OLYMPUS XV', 'OLYMPUS XXI', 'OLYMPUS XXII', 'OLYMPUS XXIV', 'OLYMPUS XXL', 'OLYMPUS XXV', 'OLYMPUS XXVI', 'OLYMPUS XXVII', 'OYLMPUS', 'Special Olmpus', 'Special Olmpus II', 'SPECIAL OLYMPUS']
+
+def slug(name):
+	return "".join(ch for ch in name.lower().replace(" ", "-") if ch.isalnum() or ch == "-")
+
+def search(tok):
+	ns = "profile-forever-us"
+	for path, q in (("/data/wow/search/guild", {"name.en_US": "olympus"}), ("/data/wow/search/guild", {"name_search": "olympus"}),
+			("/data/wow/search/guild", {"name.en_US": "*olympus*"}), ("/data/wow/search/character", {"name.en_US": "pop-reck"})):
+		st, d = get(tok, path, namespace=ns, **q)
+		print("SEARCH %s %s: %s %s" % (path, q, st, (d or {}).get("pageCount")))
+	st, d = get(tok, "/data/wow/guild/chicken-crimpy-crew", namespace=ns, locale="en_US")
+	if d:
+		print("GUILD fields ruleset=%s faction=%s name_search=%s" % (json.dumps(d.get("ruleset")), json.dumps(d.get("faction")), json.dumps(d.get("name_search"))))
+	st, d = get(tok, "/data/wow/guild/chicken-crimpy-crew/roster", namespace=ns, locale="en_US")
+	if d and d.get("members"):
+		print("MEMBER sample keys %s" % json.dumps(d["members"][0])[:400])
+	found = 0
+	for name in SEED:
+		st, d = get(tok, "/data/wow/guild/%s/roster" % urllib.parse.quote(slug(name)), namespace=ns, locale="en_US")
+		if st == 200 and d:
+			found += 1
+			g = d.get("guild") or {}
+			print("SEED %s: %s, %d members" % (name, ((g.get("faction") or {}).get("type")), len(d.get("members", []))))
+	print("SEED found %d of %d" % (found, len(SEED)))
+
 def main():
 	tok = token()
-	known(tok)
+	search(tok)
+	if os.environ.get("PROBE_KNOWN") == "1":
+		known(tok)
 	indexes(tok)
 	if os.environ.get("PROBE_FULL") != "1":
 		return 0
