@@ -45,8 +45,21 @@ def realms(tok, ns):
 			return 200, out
 		page += 1
 
+def indexes(tok):
+	# the forever namespace answers 200 with an empty realm search: read its indexes
+	for reg in ("us", "eu", "kr", "tw"):
+		for path in ("/data/wow/realm/index", "/data/wow/connected-realm/index", "/data/wow/region/index"):
+			st, d = get(tok, path, namespace="dynamic-forever-%s" % reg, locale="en_US")
+			n = d and (d.get("realms") or d.get("connected_realms") or d.get("regions")) or []
+			print("INDEX forever-%s %s: %s, %d" % (reg, path, st, len(n)))
+			for r in n[:40]:
+				print("  %s" % json.dumps({k: r.get(k) for k in ("name", "slug", "id", "href") if k in r}))
+
 def main():
 	tok = token()
+	indexes(tok)
+	if os.environ.get("PROBE_FULL") != "1":
+		return 0
 	report = {"namespaces": {}, "rosters": []}
 	for suf in SUFFIXES:
 		st, rl = realms(tok, "dynamic-%s-us" % suf)
