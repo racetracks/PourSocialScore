@@ -203,7 +203,7 @@ function M.PSS_LFG_ApplicantMenu(owner, root, contextData)
 
 	if not info or type(info.leaderName) ~= "string" or M.PSS_IsSecret(info.leaderName) or info.leaderName == "" then return end
 
-	local target = M.Proper(M.addServer(info.leaderName))
+	local target = M.PSS_ProperPlayer(info.leaderName)
 	local text		= ""
 
 	if M.PSS_IsPlayerListed(info.leaderName) then

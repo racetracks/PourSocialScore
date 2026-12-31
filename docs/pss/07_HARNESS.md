@@ -28,6 +28,7 @@ Other checks in `validate_all.sh`: `check_forget` (removals), `check_guildrule`,
 **Tests bundle** (not hosted unless the author asks; 11_PREFERENCES): `sh tools/host_tests.sh <scratch checkout> [--no-commit | --no-push] [--log <file>]` builds `PourSocialScore-<version>-tests-<YYYY-MM-DD-hh-mm>.zip` from HEAD (`tools/`, `versions.json`, `.github/workflows`, `README_TESTS.txt`, and the validation log with `--log`; never real saves) into scratch `releases/`, adding its name to the index's releases row only (not `latest/`; the addon zip never holds `tools/`).
 
 ## Changelog
+- 2026-12-31 3.9.1.166: `PSS_REALM_LATE=never` (`wow_stub.lua`: the realm stays "" and `UnitFullName` gives none until a script sets `H.realmLate = false`) and `check_realm_never.lua`, run by `tools/check_rules.sh`.
 - 2026-12-31 3.9.1.165: `PSS_MANAGED_DATA` fixture, `check_communities_shipped`, `check_managed_real`, `same_norm.lua` `PSS_NORM_NO_MANAGED`; the split and sparse checks compare own rules (Shipped lists above).
 - 2026-11-15 K159: `check_testkit.lua` runner and `run.lua` finding `PSS_TestKit` (Parts above).
 - 2026-11-13 A07 (J2RB): `jrnoffbytes` (`tools/harness/jrn/real.lua:128`): every real save written with the Journal off is byte-identical to the J2 base (3.9.0.154, 48ec087); the version and the `pss.upg` timings are masked.

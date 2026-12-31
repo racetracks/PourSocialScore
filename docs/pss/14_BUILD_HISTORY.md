@@ -39,10 +39,28 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 | E1 / E9 One step per PR and per session | The Shaman Stormstrike macro, 3.8.0.147, added to PR #270 (3.8.0.145, 3.8.0.146) as its own build and commit. The author, 2026-11-10, this session (scratch `temp/2026/11/10/09-04-54-Tue-tender-knuth-moxuz4/prompts/03.md`): "Same PR #270" |
 | E1 / E9 One step per PR and per session | The red real-saves job ([issue #268](https://github.com/racetracks/PourSocialScore/issues/268)) in one build, 3.8.0.150: cards 1, 2, 3 and 5, each proven by its own check. The author, 2026-11-10, approved the cards for one build (scratch [prompt 05](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/11/10/14-52-09-Tue-great-sagan-6nl0he/prompts/05.md)) |
 | E1 / E9 One step per PR and per session | The nil realm name at load fix (PSS failed to start after a Forever client patch) folded into build 3.9.0.162. The author, 2026-11-21: "can you merge the changes into that build" |
+| E1 / E9 One step per PR and per session | The Forever surname fix, 3.9.1.166, added to PR #292 (3.9.1.165) as its own build and commit, proven by `check_realm_never.lua`. The author, 2026-12-31 ([prompt 05](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/05.md), [prompt 06](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/06.md)): "include in this build, you can increment it to 166" |
 | E1 / E9 One step per PR and per session | 3.9.0.163 released on PR #291 with 3.9.0.162, pre-release old-save test waived. The author, 2026-11-21: "pr this and call it a full release"; "I don't need to test because I have a radical direction change proposal coming. pr it call it a release" (`TASK.md:8-9`, release session) |
 
 ## Builds
 <!-- builds: newest first; tools/build_history.py roll writes here -->
+
+### 3.9.1.166 - Forever: names with a surname keep their space while the realm is unknown
+
+- Branch: `claude/busy-euler-jjork2`; [PR #292](https://github.com/racetracks/PourSocialScore/pull/292), with 3.9.1.165 (combined builds row above).
+- What changed and why: the author, 2026-12-31 ([prompt 05](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/05.md), [prompt 06](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/06.md)): blocking someone gave "firstnamelastname"; include the fix in this build. Cause: the 3.9.0.163 known issue, the realm unknown after login on the patched Forever client, so `M.addServer` adds no realm and `M.Proper` drops the spaces of a name with no "-".
+  - `M.Proper(name, "name")` keeps single spaces in a name with no realm; `M.PSS_ProperPlayer` (`PourSocialScore/PSS_Globals.lua`) replaces every `M.Proper(M.addServer(...))` of a player name (core and Libraries).
+  - `M.addServer` reads the realm again while it is unknown; `M.PSS_ReadIdentity` also tries `GetNormalizedRealmName` and `UnitFullName("player")`.
+  - `M.PSS_TidyPlayerData` (upgrade step 1, at every update): a listed name with no realm gets the realm once it is known, its record moved to the key chat matches (before, the tidy removed that record).
+  - Upgrade step 13 (Forever only, no change of its own): the report lists the names saved without a realm (`UPG_NO_REALM`), to add again if they had a surname.
+- Docs updated: `docs/pss/06_STATUS_AND_NEXT.md`, `docs/pss/07_HARNESS.md`, `history.txt`, this entry.
+- Tests run: `check_realm_never.lua` (`PSS_REALM_LATE=never`, Forever): 5 fails on 3.9.1.165, passes; a planted save with "Bobsmith" gets "Bobsmith-Classicbetapvp" with its record and the report line; validate_all branch 2588 pass / 24 fail, main 2565 / 21: the same set apart from the Warehouse `TST-p147` slice timing and the real-save `names` count (and the step count in `check_communities_shipped`, fixed after the run); check_rules clean.
+- Not shown by the simulation: when the Forever client gives the realm name, and through which API.
+- In-game checks: in PR #292 (Forever: /pss add First Last and a right-click block keep the space).
+
+### 3.9.1.165 (from 06 Now)
+
+**3.9.1.165, Managed Communities: Olympus only, guild list in the Communities addon (branch `claude/busy-euler-jjork2`, PR #292):** the shipped managed list is one guild, OLYMPUS, with no members; the guild list moved from the core into `PourSocialScore_Communities` (the core keeps the group descriptor only); upgrade step 12 removes the other 118 shipped guild rules and every stored member of a managed rule; nothing captures into managed rules. Replaces the unpushed 3.9.0.164 (its zip is on scratch; its code was never in this repo). The details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
 
 ### 3.9.1.165 - Managed Communities: Olympus only, guild list in the Communities addon
 

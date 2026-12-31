@@ -342,7 +342,7 @@ function M.PSS_SlashPSS (msg)
 			end
 
 		else
-			local name			= M.Proper(M.addServer(args[2]))
+			local name			= M.PSS_ProperPlayer(args[2])
 			local playerIndex = M.hasGlobalIgnored(name)
 			if playerIndex > 0 then name = PourSocialScoreDB.list[playerIndex].name end
 

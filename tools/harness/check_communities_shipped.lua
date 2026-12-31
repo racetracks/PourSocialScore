@@ -14,7 +14,7 @@ local db = PourSocialScoreDB
 local gd = db.guildData
 
 check(tonumber(db.upgrade and db.upgrade.step) == M.PSS_UPGRADE_STEPS, "upgrade not at the last step: " .. tostring(db.upgrade and db.upgrade.step))
-check(M.PSS_UPGRADE_STEPS == 12, "expected 12 upgrade steps, got " .. tostring(M.PSS_UPGRADE_STEPS))
+check((M.PSS_UPGRADE_STEPS or 0) >= 12, "expected step 12 among the upgrade steps, got " .. tostring(M.PSS_UPGRADE_STEPS))
 check(C_AddOns.IsAddOnLoaded("PourSocialScore_Communities"), "step 12 did not load the lists")
 check(gd["dark olympus"] == nil, "DARK OLYMPUS was not removed")
 check(gd["olympus"] and gd["olympus"].managed == "olympus", "OLYMPUS rule lost")

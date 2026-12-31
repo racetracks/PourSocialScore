@@ -87,10 +87,18 @@ function M.Proper (name, okSpaces)
 	-- Character names can contain a space ("First Last-Realm"). For a
 	-- "Name-Realm" string the spaces inside the name part are kept (single
 	-- spaces, trimmed); spaces in the realm part are still removed, as before.
+	-- okSpaces "name" (a player name, 3.9.1.166): a name with no realm keeps
+	-- its single spaces too ("First Last" while the realm is unknown, Forever)
 	local keepUntil = 0
 	if okSpaces ~= true then
 		local dash = string.find(name, "-", 1, true)
-		if dash and dash > 1 then
+		if not dash and okSpaces == "name" then
+			local base = name:gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", " ")
+			if string.find(base, " ", 1, true) then
+				name = base
+				keepUntil = #base
+			end
+		elseif dash and dash > 1 then
 			local base = string.sub(name, 1, dash - 1):gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", " ")
 			if string.find(base, " ", 1, true) then
 				name = base .. string.sub(name, dash)
@@ -193,11 +201,20 @@ function M.addServer (name)
 
 	if not name then return nil end
 
+	-- the realm may arrive after login (Forever client patch): read it again
+	if V.serverName == nil and M.PSS_ReadIdentity then M.PSS_ReadIdentity() end
 	if V.serverName ~= nil and string.find(name, "-", 1, true) == nil then
 		return name .. "-" .. V.serverName
 	end
 
 	return name
+end
+
+-- a player name as shown and listed: "Name-Realm", the realm added when
+-- known; a "First Last" name keeps its space even with no realm (3.9.1.166)
+function M.PSS_ProperPlayer(name)
+	if name == nil then return nil end
+	return M.Proper(M.addServer(name), "name")
 end
 
 ----------------------
@@ -206,8 +223,10 @@ end
 
 -- the realm name can be nil or "" at file load (Forever client patch); set again from ADDON_LOADED
 function M.PSS_ReadIdentity()
-	local r = GetRealmName()
-	if r == nil or r == "" then return false end
+	local r = GetRealmName and GetRealmName()
+	if (r == nil or r == "") and GetNormalizedRealmName then r = GetNormalizedRealmName() end
+	if (r == nil or r == "") and UnitFullName then r = select(2, UnitFullName("player")) end
+	if type(r) ~= "string" or r == "" then return false end
 	V.serverName = M.Proper(r)
 	V.playerName = M.addServer(GetUnitName("player"))
 	return true

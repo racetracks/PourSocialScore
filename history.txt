@@ -1,6 +1,11 @@
 POUR SOCIAL SCORE - VERSION HISTORY
 (newest first)
 
+=> 3.9.1.166 - Forever: names with a surname keep their space while the realm is unknown
+
+- Forever: blocking "First Last" while the client has not given the realm name added them as "Firstlast". The space is now kept, and the realm is read again each time a name needs it, so it is added as soon as the client gives it.
+- Forever: names saved without a realm get it at the next update once the realm is known, and the upgrade report lists them; a name that lost its space cannot be repaired, so remove it and add it again as First Last-Realm.
+
 => 3.9.1.165 - Managed Communities: Olympus only, guild list in the Communities addon
 
 - Managed Communities: the shipped list is now one guild, OLYMPUS, with no members (to be filled again later). At the first login, the upgrade removes the 118 other shipped guilds with their saved data, and removes every member from OLYMPUS; the OLYMPUS rule keeps its settings. The guild counts of removed members go with them.

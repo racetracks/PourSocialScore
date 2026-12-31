@@ -112,7 +112,7 @@ local function canonOf(name)
 end
 
 local function displayOf(name)
-	if M.Proper then return M.Proper(M.addServer and M.addServer(name) or name) end
+	if M.PSS_ProperPlayer then return M.PSS_ProperPlayer(name) end
 	return name
 end
 

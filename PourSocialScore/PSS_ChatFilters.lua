@@ -1038,7 +1038,7 @@ function M.PSS_ChatFilters_Evaluate(ctx)
 			PourSocialScoreDB.filterPrivateTotal = (PourSocialScoreDB.filterPrivateTotal or 0) + 1
 		end
 		-- the sender's display name is only built for a hidden line
-		local from = M.Proper(M.addServer(ctx.author or _G.UNKNOWN))
+		local from = M.PSS_ProperPlayer(ctx.author or _G.UNKNOWN)
 		-- FILTER_HISTORY_CHANGED (fired there) says the counts changed
 		AddToBlockHistory(filterNum, ctx, from, chNumber, chName)
 		return true, filterNum
