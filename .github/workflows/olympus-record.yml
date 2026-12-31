@@ -1,0 +1,24 @@
+# Olympus sync build O3: one live run of fetch.py to record the API replies (branch only, never merged).
+name: Olympus record
+
+on:
+  push:
+    branches:
+      - claude/olympus-o3-record
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and record
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+        run: python3 tools/olympus/fetch.py --record replies --out snapshot.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: olympus-record
+          path: |
+            snapshot.json
+            replies
