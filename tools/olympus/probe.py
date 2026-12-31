@@ -6,7 +6,9 @@
 import base64, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
 API = "https://us.api.blizzard.com"
-SUFFIXES = ["classic1x", "classic", "classicann", "classic2x", "sod", "hardcore", "classicera", "anniversary"]
+SUFFIXES = ["classic1x", "classic", "classicann", "camelot", "forever", "classicforever", "cam", "camwow", "classic3x", "classic1xcam"]
+# Forever realms have internal names only (saves: camwowau1realm1pve, camwowau1realm2pvp)
+SLUGS = ["camwow%s%drealm%d%s" % (r, n, k, t) for r in ("us", "au", "na") for n in (1, 2) for k in (1, 2, 3, 4) for t in ("pvp", "pve")]
 GUILDS = [g.strip() for g in os.environ.get("PROBE_GUILDS", "OLYMPUS,OLYMPUS CLASSIC,DARK OLYMPUS").split(",") if g.strip()]
 
 def token():
@@ -61,6 +63,18 @@ def main():
 					n = len(d.get("members", []))
 					report["rosters"].append({"ns": suf, "realm": r["slug"], "guild": g, "faction": fac, "members": n})
 					print("  ROSTER %s %s/%s: %s, %d members" % (suf, r["slug"], gs, fac, n))
+	report["slugs"] = []
+	for suf in SUFFIXES:
+		for slug in SLUGS:
+			for reg in ("us",):
+				st, d = get(tok, "/data/wow/realm/%s" % slug, namespace="dynamic-%s-%s" % (suf, reg), locale="en_US")
+				if st == 200 and d:
+					report["slugs"].append({"ns": suf, "slug": slug, "name": d.get("name"), "type": (d.get("type") or {}).get("type")})
+					print("  REALM %s %s: %s %s" % (suf, slug, d.get("name"), (d.get("type") or {}).get("type")))
+				st2, d2 = get(tok, "/data/wow/guild/%s/olympus/roster" % slug, namespace="profile-%s-%s" % (suf, reg), locale="en_US")
+				if st2 == 200 and d2:
+					print("  ROSTER %s %s/olympus: %d members" % (suf, slug, len(d2.get("members", []))))
+	print("forever slugs found: %d" % len(report["slugs"]))
 	hits = len(report["rosters"])
 	print("rosters found: %d" % hits)
 	with open("probe.json", "w") as f:
