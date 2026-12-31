@@ -1,0 +1,24 @@
+# Olympus sync build O1: probe the Blizzard API for the Forever realms (read only).
+name: Olympus probe
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tools/olympus/probe.py
+      - .github/workflows/olympus-probe.yml
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+        run: python3 tools/olympus/probe.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: olympus-probe
+          path: probe.json

@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+# Olympus sync build O1: which Blizzard API namespaces serve the Forever
+# realms, and can a guild roster be read there. Read only; prints a table and
+# writes probe.json. Needs BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET.
+# Plan: scratch temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#5-build-plan
+import base64, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+
+API = "https://us.api.blizzard.com"
+SUFFIXES = ["classic1x", "classic", "classicann", "classic2x", "sod", "hardcore", "classicera", "anniversary"]
+GUILDS = [g.strip() for g in os.environ.get("PROBE_GUILDS", "OLYMPUS,OLYMPUS CLASSIC,DARK OLYMPUS").split(",") if g.strip()]
+
+def token():
+	cid, sec = os.environ["BLIZZARD_CLIENT_ID"], os.environ["BLIZZARD_CLIENT_SECRET"]
+	req = urllib.request.Request("https://oauth.battle.net/token", data=b"grant_type=client_credentials")
+	req.add_header("Authorization", "Basic " + base64.b64encode((cid + ":" + sec).encode()).decode())
+	with urllib.request.urlopen(req, timeout=30) as r:
+		return json.load(r)["access_token"]
+
+def get(tok, path, **q):
+	url = API + path + "?" + urllib.parse.urlencode(q)
+	req = urllib.request.Request(url, headers={"Authorization": "Bearer " + tok})
+	time.sleep(0.05)
+	try:
+		with urllib.request.urlopen(req, timeout=30) as r:
+			return r.status, json.load(r)
+	except urllib.error.HTTPError as e:
+		return e.code, None
+
+def txt(v):
+	return v.get("en_US") if isinstance(v, dict) else v
+
+def realms(tok, ns):
+	out, page = [], 1
+	while True:
+		st, d = get(tok, "/data/wow/search/connected-realm", namespace=ns, orderby="id", _page=page, _pageSize=1000)
+		if st != 200 or not d:
+			return st, out
+		for res in d.get("results", []):
+			for rl in res["data"].get("realms", []):
+				out.append({"name": txt(rl.get("name")), "slug": rl.get("slug"), "type": (rl.get("type") or {}).get("type"),
+					"category": txt(rl.get("category")), "tz": rl.get("timezone"), "cr": res["data"].get("id")})
+		if page >= d.get("pageCount", 1):
+			return 200, out
+		page += 1
+
+def main():
+	tok = token()
+	report = {"namespaces": {}, "rosters": []}
+	for suf in SUFFIXES:
+		st, rl = realms(tok, "dynamic-%s-us" % suf)
+		report["namespaces"][suf] = {"status": st, "realms": rl}
+		print("namespace dynamic-%s-us: %s, %d realms" % (suf, st, len(rl)))
+		for r in sorted(rl, key=lambda x: (x["category"] or "", x["name"] or "")):
+			print("  %-28s %-26s %-7s %s" % (r["name"], r["slug"], r["type"], r["category"]))
+		for r in rl:
+			for g in GUILDS:
+				gs = g.lower().replace(" ", "-")
+				st2, d = get(tok, "/data/wow/guild/%s/%s/roster" % (r["slug"], urllib.parse.quote(gs)), namespace="profile-%s-us" % suf, locale="en_US")
+				if st2 == 200 and d:
+					fac = ((d.get("guild") or {}).get("faction") or {}).get("type")
+					n = len(d.get("members", []))
+					report["rosters"].append({"ns": suf, "realm": r["slug"], "guild": g, "faction": fac, "members": n})
+					print("  ROSTER %s %s/%s: %s, %d members" % (suf, r["slug"], gs, fac, n))
+	hits = len(report["rosters"])
+	print("rosters found: %d" % hits)
+	with open("probe.json", "w") as f:
+		json.dump(report, f, indent=1)
+	return 0
+
+if __name__ == "__main__":
+	sys.exit(main())
