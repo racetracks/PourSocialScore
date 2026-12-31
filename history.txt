@@ -1,6 +1,11 @@
 POUR SOCIAL SCORE - VERSION HISTORY
 (newest first)
 
+=> 3.9.1.167 - Managed Communities cleanup for 3.9.0.164 saves; Addon Manager on by default
+
+- Managed Communities: a save that ran the 3.9.0.164 test build kept the 118 old shipped guilds, because that build had already used upgrade step 12. A new step removes them now (it changes nothing on any other save).
+- The Addon Manager is now on by default (Options, Enabled components). Event Logging was already on, and the Spyglass has no switch: it is always there.
+
 => 3.9.1.166 - Forever: names with a surname keep their space while the realm is unknown
 
 - Forever: blocking "First Last" while the client has not given the realm name added them as "Firstlast". The space is now kept, and the realm is read again each time a name needs it, so it is added as soon as the client gives it.

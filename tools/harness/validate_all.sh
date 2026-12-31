@@ -469,6 +469,11 @@ echo "$out" | grep -q "PASS seam" || fail=1
 out=$(lua5.1 "$here/run.lua" . "$here/fixtures/managed_retire_sv.lua" - "$here/check_communities_shipped.lua" 2>&1 | grep -v '^|cff')
 echo "$out"
 echo "$out" | grep -q "PASS communities shipped" || fail=1
+# the same save left at step 12 by the 3.9.0.164 test build: step 14 removes the guilds (3.9.1.167)
+sed 's/step = 11, version = "3.9.0.163"/step = 12, version = "3.9.0.164"/' "$here/fixtures/managed_retire_sv.lua" > "$work/managed-164.lua"
+out=$(lua5.1 "$here/run.lua" . "$work/managed-164.lua" - "$here/check_communities_shipped.lua" 2>&1 | grep -v '^|cff')
+echo "$out" | sed 's/^PASS communities shipped$/PASS communities shipped (a 3.9.0.164 save)/'
+echo "$out" | grep -q "PASS communities shipped" || fail=1
 fi
 
 # packed lists (3.0 Step 5.1): the same members as the unpacked dev16 list

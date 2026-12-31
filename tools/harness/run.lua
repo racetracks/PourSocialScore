@@ -49,13 +49,16 @@ end
 -- again once startup is done (a fresh install wipes the options table).
 local function injectComponents()
 	local want = os.getenv("PSS_COMPONENTS") or "addons,gfx"
+	local DEFAULT_ON = { addons = true, logging = true, filtering = true }
 	local KEYS = { addons = "useAddons", gfx = "useGfx", logging = "useLogging", filtering = "useFiltering", dtt = "useDtt", warehouse = "useWarehouse", bags = "useBags" }
 	if want == "none" then return end
 	PSS_OptionsDB = PSS_OptionsDB or {}
 	for tok in want:gmatch("[^,]+") do
 		local off, name = tok:match("^(%-?)(%a+)$")
 		local k = name and KEYS[name]
-		if k and PSS_OptionsDB[k] == nil then PSS_OptionsDB[k] = (off == "") end
+		-- (a component at its default is not saved, as the addon does: the
+		-- Addon Manager is on by default from 3.9.1.167)
+		if k and PSS_OptionsDB[k] == nil and (off == "") ~= (DEFAULT_ON[name] == true) then PSS_OptionsDB[k] = (off == "") end
 	end
 end
 

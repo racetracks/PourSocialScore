@@ -55,6 +55,9 @@ if type(env.PourSocialScoreDB) == "table" then env.PourSocialScoreDB.pssHot = ni
 -- are left out (upgrade step 12 retires them on purpose; check_managed_real.lua
 -- checks what is left of them), so every other guild rule is still compared
 if os.getenv("PSS_NORM_NO_MANAGED") == "1" then
+	-- the Addon Manager is on by default from 3.9.1.167, so a build before it
+	-- saves useAddons = true where this one saves nothing: the same setting
+	if type(env.PSS_OptionsDB) == "table" and env.PSS_OptionsDB.useAddons == true then env.PSS_OptionsDB.useAddons = nil end
 	local gone = {}
 	for _, holder in ipairs({ "PourSocialScoreDB", "PSS_GuildsDB" }) do
 		local gd = type(env[holder]) == "table" and env[holder].guildData

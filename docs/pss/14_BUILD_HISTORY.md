@@ -39,11 +39,27 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 | E1 / E9 One step per PR and per session | The Shaman Stormstrike macro, 3.8.0.147, added to PR #270 (3.8.0.145, 3.8.0.146) as its own build and commit. The author, 2026-11-10, this session (scratch `temp/2026/11/10/09-04-54-Tue-tender-knuth-moxuz4/prompts/03.md`): "Same PR #270" |
 | E1 / E9 One step per PR and per session | The red real-saves job ([issue #268](https://github.com/racetracks/PourSocialScore/issues/268)) in one build, 3.8.0.150: cards 1, 2, 3 and 5, each proven by its own check. The author, 2026-11-10, approved the cards for one build (scratch [prompt 05](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/11/10/14-52-09-Tue-great-sagan-6nl0he/prompts/05.md)) |
 | E1 / E9 One step per PR and per session | The nil realm name at load fix (PSS failed to start after a Forever client patch) folded into build 3.9.0.162. The author, 2026-11-21: "can you merge the changes into that build" |
+| E1 / E9 One step per PR and per session | The 3.9.0.164 save cleanup and the Addon Manager default, 3.9.1.167, added to PR #292 (3.9.1.165, 3.9.1.166) as their own build and commit, proven by `check_communities_shipped` on a 3.9.0.164 save and `components_phases.sh`. The author, 2026-12-31 ([prompt 08](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/08.md)): "yes", with the defaults ask |
 | E1 / E9 One step per PR and per session | The Forever surname fix, 3.9.1.166, added to PR #292 (3.9.1.165) as its own build and commit, proven by `check_realm_never.lua`. The author, 2026-12-31 ([prompt 05](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/05.md), [prompt 06](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/06.md)): "include in this build, you can increment it to 166" |
 | E1 / E9 One step per PR and per session | 3.9.0.163 released on PR #291 with 3.9.0.162, pre-release old-save test waived. The author, 2026-11-21: "pr this and call it a full release"; "I don't need to test because I have a radical direction change proposal coming. pr it call it a release" (`TASK.md:8-9`, release session) |
 
 ## Builds
 <!-- builds: newest first; tools/build_history.py roll writes here -->
+
+### 3.9.1.167 - Managed Communities cleanup for 3.9.0.164 saves; Addon Manager on by default
+
+- Branch: `claude/busy-euler-jjork2`; [PR #292](https://github.com/racetracks/PourSocialScore/pull/292), with 3.9.1.165 and 3.9.1.166 (combined builds row above).
+- What changed and why: the author, 2026-12-31 ([prompt 07](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/07.md), [prompt 08](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/11-43-07-Thu-busy-euler-jjork2/prompts/08.md)): the old guilds were still listed after 3.9.1.166. The 3.9.0.164 test zip had its own upgrade step 12 (members only), so the author's save was at step 12 and skipped the removal.
+  - Upgrade step 14 (`PourSocialScore/PSS_Upgrade.lua`): `M.PSS_RetireManagedGuilds` once more; on a save step 12 already cleaned it finds nothing and prints nothing.
+  - `useAddons` defaults to on (`PourSocialScore/PSS_Options.lua`); `useLogging` was on already; the Spyglass has no component switch.
+- Docs updated: `docs/pss/06_STATUS_AND_NEXT.md`, `docs/pss/01_HANDOVER.md`, `docs/pss/07_HARNESS.md`, `readme.txt`, `history.txt`, this entry.
+- Tests run: `check_communities_shipped` on the planted save at 3.9.0.164's step 12 (fails 3 on 3.9.1.166, passes; run by `validate_all.sh`); `components_phases.sh` with the new default (all pass); validate_all 2589 pass: the same failures as main apart from the real-save `names` count, and the Warehouse real-save compare once `same_norm.lua` reads `useAddons = true` as the default (25 of 25 the same); check_rules clean.
+- Not shown by the simulation: the author's own 3.9.0.164 save (not on scratch).
+- In-game checks: in PR #292 (the old guilds gone after the update; the AddOns tab there on a fresh profile).
+
+### 3.9.1.166 (from 06 Now)
+
+**3.9.1.166, Forever: names with a surname keep their space while the realm is unknown (branch `claude/busy-euler-jjork2`, PR #292, with 3.9.1.165):** a "First Last" name keeps its space while the realm is unknown (`M.PSS_ProperPlayer`), the realm is read again when a name needs it, realm-less names get the realm at an update and upgrade step 13 lists them. 3.9.1.165 (Managed Communities: OLYMPUS only, empty, guild list in `PourSocialScore_Communities`, upgrade step 12) rides in the same PR. The details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
 
 ### 3.9.1.166 - Forever: names with a surname keep their space while the realm is unknown
 
@@ -132,34 +148,8 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 - Not shown by the simulation: the run list and detail pane in the real client; string import on Forever and TBC.
 - In-game checks: CHK-00265 (Forever and TBC, `example.txt`); UX items TK-UX-02 to TK-UX-05, TK-UX-13, TK-UX-17.
 
-### 3.9.0.159 (from 06 Now)
-
-**3.9.0.159, PSS TestKit shell and R158 fixes (branch `claude/inspiring-brown-p46z1p`, PR #285):** PSS TestKit shell (kit window `/pss test`, package TK.1), developer filter (`devMode`, off by default) and the R158 deferred fixes; no change for players; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
-
-### 3.9.0.159 - PSS TestKit shell and R158 fixes
-
-- Branch: `claude/inspiring-brown-p46z1p`; [PR #285](https://github.com/racetracks/PourSocialScore/pull/285).
-- What changed and why: the developer filter (`/pss` developer folders hidden unless `devMode`, K159a and K159b); the new package folder `PSS_TestKit/` (TOCs, `PSS_TK_Bus.lua`, `PSS_TK_Window.lua`, `PSS_TK_Text.lua`, manifest entry, K159c and K159d) with version line TK.1 in `PSS_TestKit/history.txt` and `versions.json` `packages`; `tools/harness/check_testkit.lua` (K159e); R158 deferred fixes (K159r). Card DEC-00501 (new saved option `devMode`).
-- Docs updated: `docs/pss/06_STATUS_AND_NEXT.md`, `docs/pss/07_HARNESS.md`, scratch code map `06_Architecture.md` and `00_Changelog.md`, scratch `05_Detailed_Design.md` (addon-helper).
-- Tests run: `sh tools/check_rules.sh`, `sh tools/harness/validate_all.sh`, `lua5.1 tools/harness/check_testkit.lua` (see the PR).
-- Not shown by the simulation: the kit window's look and the AddOns list filter in the real client.
-- In-game checks: CHK-00260, CHK-00261, CHK-00262 (Forever and TBC; Retail CHK-00260 and CHK-00261); UX items TK-UX-01, TK-UX-15.
-
-### 3.9.0.158 (from 06 Now)
-
-**3.9.0.158, Reusable release workflow (branch `claude/ecstatic-davinci-xf8l4x`, PR #284):** reusable release workflow; core dry run `push dry-run ok`, notes identical; no player change; R158 deferred fixes (session CONTEXT.md D11) go to 3.9.0.159 (the author, yes); details in `docs/pss/14_BUILD_HISTORY.md`.
-
-### 3.9.0.158 - Reusable release workflow
-
-- Branch: `claude/ecstatic-davinci-xf8l4x`; [PR #284](https://github.com/racetracks/PourSocialScore/pull/284).
-- What changed and why: releases are built by one shared workflow, `.github/workflows/package-release.yml:1` (jobs resolve, build, mirror), called by `.github/workflows/release.yml:21`; notes by `tools/packaging/notes.sh:1`; `dry_run` input; guard G7 in `tools/packaging/check_manifest.py:2`. Core dry run `push dry-run ok`, notes identical. No player change.
-- Docs updated: `docs/pss/05_RELEASE.md`, `docs/pss/06_STATUS_AND_NEXT.md`, scratch code map `06_Architecture.md` and `00_Changelog.md`.
-- Deferred: R158 fixes (session CONTEXT.md D11) go to 3.9.0.159.
-- Tests run: `check_rules.sh` and `validate_all.sh` (see the PR).
-- Not shown by the simulation: nothing; no game behaviour changes.
-- In-game checks: (written in the PR)
-
 ## Older history
+- 3.9.0.158 to 3.9.0.159: [`reference/14_build-history-3.9.0.158-to-3.9.0.159.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.0.158-to-3.9.0.159.md)
 - 3.9.0.154 to 3.9.0.157: [`reference/14_build-history-3.9.0.154-to-3.9.0.157.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.0.154-to-3.9.0.157.md)
 - 3.8.0.150 to 3.8.0.153: [`reference/14_build-history-3.8.0.150-to-3.8.0.153.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.8.0.150-to-3.8.0.153.md)
 - 3.8.0.145 to 3.8.0.149: [`reference/14_build-history-3.8.0.145-to-3.8.0.149.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.8.0.145-to-3.8.0.149.md)
@@ -176,6 +166,7 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 ## Changelog
 | Date | Reference | Change |
 | --- | --- | --- |
+| 2026-12-31 | 3.9.1.167, branch claude/busy-euler-jjork2 | entries 3.9.0.158 to 3.9.0.159 moved word for word to `reference/14_build-history-3.9.0.158-to-3.9.0.159.md` (size cap) |
 | 2026-12-31 | 3.9.1.165, branch claude/busy-euler-jjork2 | entries 3.9.0.154 to 3.9.0.157 moved word for word to `reference/14_build-history-3.9.0.154-to-3.9.0.157.md` (size cap) |
 | 2026-11-13 | this file | entries 3.8.0.145 to 3.8.0.149 moved word for word to `reference/14_build-history-3.8.0.145-to-3.8.0.149.md` (size cap after merging PR #277 into 3.9.0.154) |
 | 2026-10-20 | REF-15-00-00-Tue-pensive-davinci-osy66a-A11 | entries 3.8.0.119 to 3.8.0.124 moved word for word to `reference/14_build-history-3.8.0.119-to-3.8.0.124.md` (size cap) |

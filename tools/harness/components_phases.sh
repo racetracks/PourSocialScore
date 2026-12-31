@@ -23,8 +23,8 @@ cphase() {
 }
 cphase defaults none
 cphase options none
-cphase addonsoff none
-cphase addonson addons
+cphase addonsoff -addons
+cphase addonson none
 cphase gfxoff none
 cphase gfxon gfx
 cphase filteringoff -filtering

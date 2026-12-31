@@ -634,6 +634,24 @@ local STEPS = {
 			},
 		},
 	},
+	-- 14 (3.9.1.167): step 12 once more. The 3.9.0.164 test build had its own
+	-- step 12 (members only), so a save it upgraded was already at step 12
+	-- and skipped the removal of the guilds no longer shipped. Safe twice: on
+	-- a save step 12 already cleaned it finds nothing and reports nothing.
+	{
+		id = 14,
+		parts = {
+			{
+				feature = "managed",
+				data = function()
+					if not M.PSS_RetireManagedGuilds then return false end
+					local rules, members = M.PSS_RetireManagedGuilds()
+					tally("managed", "retired", rules)
+					tally("managed", "members", members)
+				end,
+			},
+		},
+	},
 }
 
 M.PSS_UPGRADE_STEPS = #STEPS

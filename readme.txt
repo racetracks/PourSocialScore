@@ -323,7 +323,7 @@ Options and Import/Export
   Import (Replace asks first).
 
 Enabled components (Options, first section)
-* Tick boxes: Addon Manager (default off), Event Logging (on), Graphics
+* Tick boxes: Addon Manager (default on from 3.9.1.167), Event Logging (on), Graphics
   Settings Exporter (off; Camelot only), Social Filtering (on), PSS Drop
   Cheapest Thing (off) and Warehouse (off). A change
   applies after a reload (it asks "Reload now?"; the row says "(after
