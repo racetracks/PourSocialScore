@@ -32,7 +32,7 @@ PourSocialScoreDB = {
 			members = { ["lizer forever-realmx"] = { name = "Lizer Forever-Realmx", guild = "Empty Me" } } },
 		["keep me"] = { name = "Keep Me", enabled = true, opts = { declineDuel = false },
 			members = { ["sticky buddy-realmx"] = { name = "Sticky Buddy-Realmx", guild = "Keep Me" } } },
-		["late rule"] = { name = "Late Rule", enabled = true, laterField = 1,
+		["late rule"] = { name = "Late Rule", enabled = true, newerField = 1,
 			members = { ["soard sol-realmx"] = { name = "Soard Sol-Realmx", guild = "Late Rule" } } },
 	},
 }

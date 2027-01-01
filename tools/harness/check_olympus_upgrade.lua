@@ -67,7 +67,7 @@ if case == "clean" then
 	end
 	check(gd["empty me"] == nil, "emptied plain rule kept")
 	check(gd["keep me"] and gd["keep me"].opts and next(gd["keep me"].members or {}) == nil, "rule with opts removed or its member kept")
-	check(gd["late rule"] and gd["late rule"].laterField == 1 and next(gd["late rule"].members or {}) == nil, "rule with an unknown field removed or its member kept")
+	check(gd["late rule"] and gd["late rule"].newerField == 1 and next(gd["late rule"].members or {}) == nil, "rule with an unknown field removed or its member kept")
 	check(mine["smite memaybe-realmx"] and M.PSS_History.CountTotal(mine["smite memaybe-realmx"].blockCounts) == 2, "counts changed")
 	-- the dropped names are still blocked, now by the shipped list
 	local lineID = 94000
