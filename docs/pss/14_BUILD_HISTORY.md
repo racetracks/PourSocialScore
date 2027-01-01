@@ -47,6 +47,19 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 ## Builds
 <!-- builds: newest first; tools/build_history.py roll writes here -->
 
+### 3.9.1.173 - Olympus sync O4: weekly workflow
+
+- Branch: `claude/olympus-o4-sync`; PR: none yet.
+- What changed and why: plan O4 (scratch `temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#44-the-action`). New `.github/workflows/olympus-sync.yml`: Mondays and by hand, fetch, guard, build, sizes, next build, checks, PR from `olympus-sync/<date>`; no change, no PR (steps: `tools/olympus/README.md#workflow`). `tools/olympus/record_build.py` fills the sync build's history, 06 and 14 stubs; `tools/build_history.py archive` moves the oldest 14 entries out past 30,000 bytes; `tools/versions.py` `next` honours `PSS_AFTER_BUILD` (a sync build skips open PRs' builds); `rules.yml` gains `workflow_dispatch` with a `pr` input (a PR opened with the workflow token starts no CI). No addon code change.
+- Docs updated: `tools/olympus/README.md#workflow`, 06, this entry; scratch plan stage table (O4 row).
+- Tests run: rules check passed; `validate_all.sh` with the real saves from scratch and the scratch gate: 2,639 PASS, 6 FAIL, 0 SKIP (the 6 are `jrn` `jrnoffbytes` on five pre-3.5 real saves, the same 5 on `origin/main`); `tui_compare.sh`: window identical to `origin/main` (169 steps); the sync pipeline offline on the recorded replies (fetch, guard, build, sizes, `bump_version.sh` with `PSS_AFTER_BUILD`, `record_build.py`, `build_history.py archive`, rules check).
+- Not shown by the simulation: the live API run and the PR steps run only on GitHub (the first live run: the push of this branch).
+- In-game checks: none for this build (no player change); the data build's checks CHK-00277 and CHK-00278 (O5) are in its PR.
+
+### 3.9.1.172 (from 06 Now)
+
+**3.9.1.172, Managed Communities: the Asmongold member addon is now PourSocialScore_Communities_Olympus (branch `claude/olympus-o3-tooling`, PR #297):** folder renamed from `PSS_Communities_Olympus` (the author's OK, rule P6 updated); TestKit string `tools/testkit/fixtures/3.9.1.172.txt`; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
+
 ### 3.9.1.172 - Managed Communities: the Asmongold member addon is now PourSocialScore_Communities_Olympus
 
 - Branch: `claude/olympus-o3-tooling`; [PR #297](https://github.com/racetracks/PourSocialScore/pull/297) (after PR #296, 3.9.1.171).
@@ -82,38 +95,8 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 - Not shown by the simulation: the game's lower case of non-ASCII capitals in chat names (the stub lowers A to Z only).
 - In-game checks: with the shipped list still empty, none can show a block yet; O5 checks that a listed Olympus name is filtered whatever realm suffix chat shows.
 
-### 3.9.1.169 (from 06 Now)
-
-**3.9.1.169, Olympus sync tools: fetch, safety stop and builder for the Asmongold lists (no player change) (branch `claude/olympus-o3-tooling`, PR #295):** Olympus sync O3: `tools/olympus/` fetch, guard, seeds and the builder's `--json`, tested offline on recorded API replies; no addon change; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
-
-### 3.9.1.169 - Olympus sync tools: fetch, safety stop and builder for the Asmongold lists (no player change)
-
-- Branch: `claude/olympus-o3-tooling`; [PR #295](https://github.com/racetracks/PourSocialScore/pull/295).
-- What changed and why: Olympus sync build O3 ([plan](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#5-build-plan)): `tools/olympus/fetch.py` (Blizzard API, Forever US, guild and roster by slug; sub-rule from ruleset and faction), `tools/olympus/guard.py` (plan decision 8), `tools/olympus/seeds.json` (119 names plus OLYMPUS I to C, rulesets with their in-game realm), `PSS_BuildManaged.lua --json` (`tools/PSS_BuildManaged.lua:434-566`); member key "First Last-<realm of the ruleset>", decided from the saves (`tools/olympus/README.md#member-key`). Fix: `tools/bump_version.sh` now also bumps the `PSS_Communities_*` TOCs (3.9.1.168's bump left `PSS_Communities_Olympus` behind, which `check_toc.sh` failed). No addon code changes; the shipped list stays empty until O4.
-- Docs updated: `tools/olympus/README.md` (new), `docs/pss/07_HARNESS.md` (Olympus sync tools, changelog), `docs/pss/06_STATUS_AND_NEXT.md`, this entry (and entries 3.9.0.161 to 3.9.0.163 moved to `docs/pss/reference/14_build-history-3.9.0.161-to-3.9.0.163.md`).
-- Tests run: `tools/olympus/test_olympus.sh` (recorded replies, guard stops, builder output = expected file, built file in the Forever harness: `tools/harness/check_olympus_sync.lua`), added to `tools/harness/validate_all.sh`; rules check; full validation with the real saves against main.
-- Not shown by the simulation: the game's lower case of non-ASCII capitals in chat names (the stub lowers A to Z only).
-- In-game checks: none for this build (no addon change); the list checks come with O4's data PR.
-
-### 3.9.1.168 (from 06 Now)
-
-**3.9.1.168, Managed Communities: Asmongold rule with four sub-rules (NA PvP and PvE, Alliance and Horde); its member list is its own addon, loaded only when the rule is on (branch `claude/olympus-o2-split`, PR #294):** Managed Communities: Asmongold rule with four sub-rules (NA PvP and PvE, Alliance and Horde); its member list is its own addon, loaded only when the rule is on; upgrade step 15 turns the sub-rules on where the rule was on; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
-
-### 3.9.1.168 - Managed Communities: Asmongold rule with four sub-rules (NA PvP and PvE, Alliance and Horde); its member list is its own addon, loaded only when the rule is on
-
-- Branch: `claude/olympus-o2-split`; [PR #294](https://github.com/racetracks/PourSocialScore/pull/294).
-- What changed and why: Managed Communities: Asmongold rule with four sub-rules (NA PvP and PvE, Alliance and Horde); its member list is its own addon, loaded only when the rule is on.
-  - Rule `ManagedCommunity=Asmongold` with sub-rules NA-PVP-Alliance, NA-PVE-Alliance, NA-PVP-Horde, NA-PVE-Horde; members in `PSS_Communities_Olympus` (load on demand); one shipped guild, OLYMPUS, with no members ([plan](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#4-design)).
-  - Save change: upgrade step 15 (`PourSocialScore/PSS_Upgrade.lua`) turns the four sub-rules on where the rule was on; the author's OK is plan decision 9.
-  - Builder `tools/PSS_BuildManaged.lua`: group spec with `addon` and `subs`, `--fixture`.
-- Docs updated: `docs/pss/06_STATUS_AND_NEXT.md`, `docs/pss/01_HANDOVER.md`, `docs/pss/07_HARNESS.md`, `readme.txt`, `history.txt`, this entry.
-- Tests run: in the PR.
-- Not shown by the simulation: the real `LoadAddOn` timing; the drawing of the five Chat Filters rows.
-- In-game checks: in the PR: both community addons not loaded with every Asmongold rule off; the parent turns all four sub-rules on and loads them; the parent goes off with the last sub-rule; the upgrade report shows "4 sub-rule(s) turned on with their community rule" on a save that had the rule on.
-
-Builds from 3.9.1.167 down: `reference/14_build-history-3.9.1.165-to-3.9.1.167.md`, `reference/14_build-history-3.9.0.161-to-3.9.0.163.md`, `reference/14_build-history-to-3.9.0.160.md` and the files under Older history.
-
 ## Older history
+- 3.9.1.168 to 3.9.1.169: [`reference/14_build-history-3.9.1.168-to-3.9.1.169.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.1.168-to-3.9.1.169.md)
 - 3.9.1.165 to 3.9.1.167: [`reference/14_build-history-3.9.1.165-to-3.9.1.167.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.1.165-to-3.9.1.167.md)
 - 3.9.0.161 to 3.9.0.163: [`reference/14_build-history-3.9.0.161-to-3.9.0.163.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.0.161-to-3.9.0.163.md)
 - 3.9.0.158 to 3.9.0.159: [`reference/14_build-history-3.9.0.158-to-3.9.0.159.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.0.158-to-3.9.0.159.md)
@@ -133,6 +116,7 @@ Builds from 3.9.1.167 down: `reference/14_build-history-3.9.1.165-to-3.9.1.167.m
 ## Changelog
 | Date | Reference | Change |
 | --- | --- | --- |
+| 2027-01-01 | 3.9.1.173, branch claude/olympus-o4-sync | entries 3.9.1.168 to 3.9.1.169 moved word for word to `reference/14_build-history-3.9.1.168-to-3.9.1.169.md` (size cap) |
 | 2026-12-31 | 3.9.1.169, branch claude/olympus-o3-tooling | entries 3.9.0.161 to 3.9.0.163 moved word for word to `reference/14_build-history-3.9.0.161-to-3.9.0.163.md` (size cap) |
 | 2026-12-31 | 3.9.1.167, branch claude/busy-euler-jjork2 | entries 3.9.0.158 to 3.9.0.159 moved word for word to `reference/14_build-history-3.9.0.158-to-3.9.0.159.md` (size cap) |
 | 2026-12-31 | 3.9.1.165, branch claude/busy-euler-jjork2 | entries 3.9.0.154 to 3.9.0.157 moved word for word to `reference/14_build-history-3.9.0.154-to-3.9.0.157.md` (size cap) |

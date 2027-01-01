@@ -1,9 +1,10 @@
 # Olympus sync tools
 
-Purpose: how the Asmongold lists are built from the Blizzard API · owner coordinator · status live from 3.9.1.170 (O3; the weekly workflow is O4) · related [plan](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#5-build-plan), [PSS_BuildManaged.lua](../PSS_BuildManaged.lua), [07_HARNESS](../../docs/pss/07_HARNESS.md)
+Purpose: how the Asmongold lists are built from the Blizzard API · owner coordinator · status live from 3.9.1.170 (O3), weekly workflow from 3.9.1.173 (O4) · related [plan](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#5-build-plan), [PSS_BuildManaged.lua](../PSS_BuildManaged.lua), [07_HARNESS](../../docs/pss/07_HARNESS.md)
 
 ## Contents
 - [Pipeline](#pipeline)
+- [Workflow](#workflow)
 - [Files](#files)
 - [Member key](#member-key)
 - [Tests](#tests)
@@ -17,10 +18,25 @@ Purpose: how the Asmongold lists are built from the Blizzard API · owner coordi
 
 API (namespace `profile-forever-us`, host `us.api.blizzard.com`): `GET /data/wow/guild/{slug}` (name, faction, ruleset, member_count) and `.../roster` (members). Forever has no realms and no guild search: every seed name is tried as a slug. Pacing: 50 calls a second, at most 30,000 an hour, 5 tries with backoff on 429, 5xx and network errors ([fetch.py:44-104](fetch.py#L44)).
 
+## Workflow
+[olympus-sync.yml](../../.github/workflows/olympus-sync.yml): Mondays 07:23 UTC and by hand (Actions, Olympus sync, Run workflow; needs the file on `main`); a push of the build branch `claude/olympus-o4-sync` ran it once before the merge. It checks out `main`.
+
+| Step | Does | Stops on |
+| --- | --- | --- |
+| 1 to 3 | the [pipeline](#pipeline), secrets `BLIZZARD_CLIENT_ID`, `BLIZZARD_CLIENT_SECRET`; the guard's last snapshot is `tools/olympus/snapshot.json` on `main` | fetch, guard or builder failure |
+| change | `git diff` of `PourSocialScore_Communities_Olympus/` and `PourSocialScore/PSS_Communities.lua` | no change: no build, no PR |
+| sizes | members file bytes (`wc -c`) and resident KB (`loadfile` plus `collectgarbage("count")`) | - |
+| 5 build | next build after every open PR's build (`PSS_AFTER_BUILD`, [versions.py](../versions.py)), `bump_version.sh build "Managed Communities: Asmongold lists updated, N players"` (N unique names), [record_build.py](record_build.py) fills the history, 06 and 14 stubs, `build_history.py archive` keeps 14 under its cap | - |
+| 4 checks | `check_rules.sh`, `check_secrets.lua`, `validate_all.sh` (packed lists, Olympus checks; scratch gate with `SCRATCH_TOKEN`), no client secret in any changed file | any failure: no PR |
+| PR | commit, force-push `olympus-sync/<date>`, open (or update) the PR against `main` with the guild, player and size table, record its number, start `rules.yml` on the branch (a PR opened with the workflow token starts no CI; an optional `PSS_SYNC_TOKEN` secret makes the PR start it), close older open `olympus-sync/*` PRs as superseded | - |
+
+Merge order: a data PR opened while another build's PR is open takes the build after it; merge that PR first, then run the sync by hand once: the new data PR, on the new `main`, supersedes the old one.
+
 ## Files
 | File | Holds |
 | --- | --- |
 | [fetch.py](fetch.py) | live, `--record DIR` (trimmed replies, [trim](fetch.py#L120)) and `--replay DIR` sources; guild filter ([wanted](fetch.py#L154)); ruleset box ([ruleset_of](fetch.py#L148), [fetch](fetch.py#L159)) |
+| [record_build.py](record_build.py) | the sync build's history, 06 and 14 text from the snapshot and the sizes |
 | [guard.py](guard.py) | the safety stop ([check](guard.py#L33)); last snapshot from git `HEAD` by default |
 | [seeds.json](seeds.json) | `names` (119 known names plus OLYMPUS I to C), `match` and `aliases` (plan decision 3), `rulesets` (id: ruleset box key `rs`) |
 | [tests/](tests) | recorded replies, test seeds, expected snapshot and members file |

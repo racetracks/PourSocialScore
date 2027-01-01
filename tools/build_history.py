@@ -9,6 +9,11 @@
 #       stub for the new build in both files
 #   python3 tools/build_history.py pr <number>
 #       writes the PR into the stubs that have none
+#   python3 tools/build_history.py archive "<changelog reference>"
+#       while 14 is over its cap (30,000 bytes, under the 32 KB shape cap), moves
+#       the oldest builds' entries word for word to
+#       docs/pss/reference/14_build-history-<first>-to-<last>.md, links it under
+#       Older history and adds a Changelog row (the Olympus sync runs it)
 #   python3 tools/build_history.py check
 #       fails when 06 "Now" holds more than one build entry, or when a
 #       version recorded in versions.json from 3.8.0.119 on has no
@@ -141,8 +146,55 @@ def cmd_check(args):
 		sys.exit(1)
 
 
+CAP = 30000
+HEAD = re.compile(r"^### (\d+\.\d+\.\d+\.\d+)\b")
+
+
+def cmd_archive(args):
+	if len(args) != 1:
+		fail("usage: archive \"<changelog reference>\"")
+	hi = read(HIST)
+	try:
+		end = hi.index("## Older history")
+	except ValueError:
+		fail(HIST + " has no '## Older history' section")
+	moved = []
+	while len("\n".join(hi).encode("utf-8")) > CAP:
+		heads = [i for i in range(hi.index(TOP), end) if HEAD.match(hi[i])]
+		vers = []
+		for i in heads:
+			v = HEAD.match(hi[i]).group(1)
+			if v not in vers:
+				vers.append(v)
+		if len(vers) < 2:
+			break
+		old = vers[-1]
+		a = min(i for i in heads if HEAD.match(hi[i]).group(1) == old)
+		moved = hi[a:end] + moved
+		del hi[a:end]
+		end = a
+	if not moved:
+		print("build history: %s is under %d bytes, nothing moved" % (HIST, CAP))
+		return
+	while moved and moved[-1] == "":
+		moved.pop()
+	vs = sorted({HEAD.match(x).group(1) for x in moved if HEAD.match(x)}, key=key)
+	name = "14_build-history-%s-to-%s.md" % (vs[0], vs[-1])
+	write("docs/pss/reference/" + name, ["# Build history %s to %s" % (vs[0], vs[-1]), "",
+		"Purpose: builds moved out of `docs/pss/14_BUILD_HISTORY.md` (32 KB cap) - owner coordinator - status archived - related docs/pss/14_BUILD_HISTORY.md", ""] + moved + [""])
+	o = hi.index("## Older history") + 1
+	hi.insert(o, "- %s to %s: [`reference/%s`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/%s)" % (vs[0], vs[-1], name, name))
+	c = hi.index("## Changelog")
+	while not hi[c].startswith("| ---"):
+		c += 1
+	hi.insert(c + 1, "| %s | %s | entries %s to %s moved word for word to `reference/%s` (size cap) |" % (
+		__import__("datetime").datetime.now(__import__("datetime").timezone.utc).strftime("%Y-%m-%d"), args[0], vs[0], vs[-1], name))
+	write(HIST, hi)
+	print("build history: %s to %s moved to docs/pss/reference/%s" % (vs[0], vs[-1], name))
+
+
 if __name__ == "__main__":
-	cmds = {"roll": cmd_roll, "pr": cmd_pr, "check": cmd_check}
+	cmds = {"roll": cmd_roll, "pr": cmd_pr, "check": cmd_check, "archive": cmd_archive}
 	if len(sys.argv) < 2 or sys.argv[1] not in cmds:
-		fail("usage: roll|pr|check")
+		fail("usage: roll|pr|archive|check")
 	cmds[sys.argv[1]](sys.argv[2:])

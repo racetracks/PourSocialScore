@@ -1,6 +1,10 @@
 POUR SOCIAL SCORE - VERSION HISTORY
 (newest first)
 
+=> 3.9.1.173 - Olympus sync O4: weekly workflow
+
+- Weekly Olympus sync workflow: keeps the Asmongold lists up to date from the Blizzard API through a reviewed pull request (no change for players in this build).
+
 => 3.9.1.172 - Managed Communities: the Asmongold member addon is now PourSocialScore_Communities_Olympus
 
 - The Asmongold member list's addon folder is renamed from PSS_Communities_Olympus to PourSocialScore_Communities_Olympus, so it sits with the other PourSocialScore folders. If you installed an earlier test build, delete the old AddOns\PSS_Communities_Olympus folder.

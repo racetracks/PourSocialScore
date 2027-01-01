@@ -15,6 +15,8 @@
 #
 #   python3 tools/versions.py next build|release      the next version
 #   python3 tools/versions.py next line X.Y.Z         the next version on a new line
+#       (env PSS_AFTER_BUILD=<B>: the next build is at least B + 1, so a build made
+#       beside open pull requests skips their numbers; .github/workflows/olympus-sync.yml)
 #   python3 tools/versions.py add <version>           record a pre-release
 #   python3 tools/versions.py release <version>       record a release: the
 #                                                     pre-releases move under it
@@ -121,7 +123,7 @@ def fail(msg):
 
 def cmd_next(args):
 	data = load()
-	b = last_build(data) + 1
+	b = max(last_build(data), int(os.environ.get("PSS_AFTER_BUILD") or 0)) + 1
 	if args[0] == "line":
 		if len(args) < 2 or not LINE.match(args[1]):
 			fail("a line is X.Y.Z")
