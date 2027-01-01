@@ -58,6 +58,38 @@ function M.PSS_FilterRow(i, into)
 	return into
 end
 
+-- The ruleset boxes of a managed guild rule (3.9.1.171, O2b), for the View /
+-- Edit Rule page: { key, label, ticked, none, tip } in order (none: no guild
+-- can be in that ruleset yet, drawn greyed and empty), or nil for any other
+-- filter. The second value is the line under the boxes.
+function M.PSS_FilterRulesets(i)
+	local db = PourSocialScoreDB
+	local key = db and db.filterID and M.PSS_ManagedRuleOf and M.PSS_ManagedRuleOf(db.filterID[i])
+	local list = key and M.PSS_ManagedRulesets(key)
+	if not list then return nil end
+	local none = {}
+	for _, r in ipairs(list) do
+		if r.none then
+			r.ticked = false
+			r.tip = r.label .. ": Forever lists no such ruleset yet, so no guild is in it. The box works once the Olympus sync finds one."
+			none[#none + 1] = r.label
+		else
+			r.tip = "Blocks the " .. r.label .. " guilds of this list, both factions, while the rule is on. Clear it to let them through."
+		end
+	end
+	local note = "Each box is one ruleset, both factions; a name matches on any realm."
+	if #none > 0 then note = note .. " Greyed: " .. table.concat(none, ", ") .. " (no guilds yet)." end
+	return list, note
+end
+
+-- Ticks or clears one ruleset box of a managed guild rule (core setter).
+function M.PSS_FilterSetRuleset(i, rs, on)
+	local db = PourSocialScoreDB
+	local key = db and db.filterID and M.PSS_ManagedRuleOf and M.PSS_ManagedRuleOf(db.filterID[i])
+	if not key then return false end
+	return M.PSS_SetManagedRuleset(key, rs, on and true or false)
+end
+
 -- Filter numbers in display order: built-ins first, then by key ("desc",
 -- "state", "blocked", "filter"; ties by description A-Z). find keeps only
 -- the filters whose description or filter text holds it. into[1..n].

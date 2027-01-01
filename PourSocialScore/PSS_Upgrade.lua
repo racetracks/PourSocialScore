@@ -68,6 +68,14 @@ local RETIRED = {
 	"showIgnoreDebug",	-- nothing read it (S3, step 10)
 }
 M.PSS_UPGRADE_RETIRED = RETIRED
+-- Built-in rule ids nothing reads any more: their saved on/off state and
+-- statistics (builtinRules, builtinStats) are dropped at every login, after
+-- the data parts (step 16 reads them first). Any other id a save holds that
+-- this version does not know is a newer version's and stays (U3).
+local RETIRED_RULES = {
+	"PSSG0002", "PSSG0003", "PSSG0004", "PSSG0005",	-- the four Asmongold sub-rules of 3.9.1.168 (step 16)
+}
+M.PSS_UPGRADE_RETIRED_RULES = RETIRED_RULES
 
 local function dropRetired()
 	for i = 1, #RETIRED do
@@ -75,6 +83,16 @@ local function dropRetired()
 		if db[k] ~= nil then
 			db[k] = nil
 			tally("cleanup", "retired", 1)
+		end
+	end
+	for _, t in ipairs({ db.builtinRules, db.builtinStats }) do
+		if type(t) == "table" then
+			for i = 1, #RETIRED_RULES do
+				if t[RETIRED_RULES[i]] ~= nil then
+					t[RETIRED_RULES[i]] = nil
+					tally("cleanup", "retired", 1)
+				end
+			end
 		end
 	end
 end
@@ -691,6 +709,72 @@ local STEPS = {
 			},
 		},
 	},
+	-- 16 (3.9.1.171, O2b): one Asmongold rule with ruleset boxes. The rule is
+	-- on when the save had it or any of its four sub-rules on; the PvP box is
+	-- ticked when a PvP sub-rule was on, the PvE box when a PvE one was, the
+	-- others (RP, RP-PvP, Hardcore) stay ticked. A save with no sub-rule
+	-- saved (before step 15, or the rule off) keeps every box ticked (nothing
+	-- saved). The sub-rule ids are in RETIRED_RULES. Then the player's own
+	-- guild rules lose the saved members the shipped lists give
+	-- (M.PSS_CleanOwnManaged; nothing loads while the rule is off). Safe
+	-- twice: the sub-rules are gone, and the cleanup finds nothing more.
+	{
+		id = 16,
+		parts = {
+			{
+				feature = "managed",
+				fields = function()
+					local OLD = { PSSG0002 = "PVP", PSSG0003 = "PVE", PSSG0004 = "PVP", PSSG0005 = "PVE" }
+					for _, grp in ipairs((addon.MANAGED and addon.MANAGED.groups) or {}) do
+						if grp.id == "PSSG0001" and grp.opt then
+							local rules = type(db.builtinRules) == "table" and db.builtinRules or nil
+							local function state(id)
+								local v = rules and rules[id]
+								if v == nil and type(db.filterID) == "table" then
+									for i, fid in pairs(db.filterID) do
+										if fid == id then v = type(db.filterActive) == "table" and db.filterActive[i] end
+									end
+								end
+								return v
+							end
+							local saved, on, ticked, merged = false, state(grp.id) == true, {}, 0
+							for id, rs in pairs(OLD) do
+								local v = state(id)
+								if v ~= nil then saved = true end
+								if v == true then
+									on, ticked[rs] = true, true
+									merged = merged + 1
+								end
+							end
+							if on and state(grp.id) ~= true then
+								if type(db.filterID) == "table" and rules == nil then
+									for i, fid in pairs(db.filterID) do
+										if fid == grp.id and type(db.filterActive) == "table" then db.filterActive[i] = true end
+									end
+								else
+									db.builtinRules = rules or {}
+									db.builtinRules[grp.id] = true
+								end
+							end
+							if on and saved and db[grp.opt] == nil then
+								local off = {}
+								if not ticked.PVE then off[#off + 1] = "PVE" end
+								if not ticked.PVP then off[#off + 1] = "PVP" end
+								db[grp.opt] = #off > 0 and table.concat(off, ",") or nil
+							end
+							tally("managed", "merged", merged)
+						end
+					end
+				end,
+				data = function()
+					if not M.PSS_CleanOwnManaged then return false end
+					local members, rules = M.PSS_CleanOwnManaged()
+					tally("managed", "own", members)
+					tally("managed", "ownRules", rules)
+				end,
+			},
+		},
+	},
 }
 
 M.PSS_UPGRADE_STEPS = #STEPS
@@ -907,7 +991,7 @@ local PHRASES = {
 	filters = { "reset", "lists", "ids", "customIds", "unlinked", "unusable" },
 	players = { "lists", "renamed", "camelot", "listRecords", "listDuplicates", "toGuilds", "tidied", "declines", "blizzardTicks", "flags", "noRealm" },
 	guilds = { "scanFields", "camelot", "capped", "unusable" },
-	managed = { "rules", "retired", "members", "subrules" },
+	managed = { "rules", "retired", "members", "subrules", "merged", "own", "ownRules" },
 	history = { "formats", "tidied" },
 	options = { "switchedOff", "places", "unusable" },
 	addons = { "moved", "kept" },

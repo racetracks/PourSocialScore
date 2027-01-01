@@ -4,7 +4,7 @@
 --   PSS_Communities_Olympus/PSS_Olympus_Members.lua  the member lists and
 --     their packed lookup buckets (the on-demand member addon)
 --   PourSocialScore/PSS_Communities.lua  the group descriptor the core keeps:
---     each group's rule, member addon and sub-rules only (the guild names and
+--     each group's rule, member addon and ruleset boxes only (the guild names and
 --     counts are read from the member lists when the member addon loads)
 --
 -- Usage (Lua 5.1, e.g. lua5.1 or luajit), from the repo root:
@@ -13,11 +13,11 @@
 --   lua PSS_BuildManaged.lua --fixture [data out] [descriptor out]
 --   lua PSS_BuildManaged.lua --json <snapshot.json> [data out] [descriptor out]
 -- The outputs default to the two files above; --fixture writes the constant
--- FIXTURE (several groups, sub-rules) to
+-- FIXTURE (several groups, rulesets) to
 -- tools/harness/fixtures/managed-groups.lua and managed-groups-manifest.lua.
 --
 -- --json reads the Olympus sync snapshot that tools/olympus/fetch.py writes
--- from the Blizzard API (Forever US): each guild with its sub-rule and its
+-- from the Blizzard API (Forever US): each guild with its ruleset and its
 -- members as "First Last" with no realm. The group is written anyRealm: the
 -- members stay realmless and the buckets have no realm level, so the game
 -- matches the name part of PSS_CanonPlayer's key whatever realm chat shows
@@ -33,9 +33,12 @@
 -- merge and whenever PSS_CanonPlayer's rules change.
 --
 -- The writer takes a list of group specs { key, name, rule, filter, id, addon,
--- subs = { { key, rule, filter, id } }, realms = { realm }, guilds =
--- { { name, sub, members = { "Name-Realm" } } } }. Every group and sub-rule id
--- (PSSG0001, PSSG0002, ...) is unique and never reused.
+-- opt, rulesets = { { key, label, none } }, realms = { realm }, guilds =
+-- { { name, rs, members = { "Name-Realm" } } } }. Every group id (PSSG0001,
+-- ...) is unique and never reused; PSSG0002 to PSSG0005 were the sub-rules of
+-- 3.9.1.168 (retired, PSS_Upgrade.lua RETIRED_RULES). opt is the saved key of
+-- the group's cleared ruleset boxes (3.9.1.171); a ruleset with none = true
+-- has no API ruleset yet and is drawn greyed.
 --
 -- Members taken from each guild's census: leader, officers, top players,
 -- the reporter and every name in the officer vouch lists. Characters listed
@@ -50,9 +53,6 @@
 -- the first two bytes of the name) that the game searches with a plain
 -- find, instead of one table entry and two strings per member.
 
-local function subRule(key, id)
-	return { key = key, rule = "Managed Communities - Asmongold - " .. key, filter = "ManagedCommunity=Asmongold/" .. key, id = id }
-end
 local GROUP = {
 	key		= "olympus",
 	name = "Managed Communities - Asmongold",
@@ -60,11 +60,18 @@ local GROUP = {
 	filter = "ManagedCommunity=Asmongold",
 	id		= "PSSG0001",
 	addon = "PSS_Communities_Olympus",
-	subs = {
-		subRule("NA-PVP-Alliance", "PSSG0002"),
-		subRule("NA-PVE-Alliance", "PSSG0003"),
-		subRule("NA-PVP-Horde", "PSSG0004"),
-		subRule("NA-PVE-Horde", "PSSG0005"),
+	opt = "olyRulesetsOff",
+	-- one box per ruleset, both factions (O2b). The keys are what
+	-- tools/olympus/seeds.json maps the API's ruleset ids to (API ruleset
+	-- index, dynamic-forever-us, 2027-01-01: 1 PvP, 2 Normal, 3 Roleplay,
+	-- 15 Roleplay PvP). Forever has no Hardcore ruleset yet: drop its none
+	-- once seeds.json maps one to HC.
+	rulesets = {
+		{ key = "PVP", label = "PvP" },
+		{ key = "PVE", label = "PvE" },
+		{ key = "RP", label = "RP" },
+		{ key = "RPPVP", label = "RP-PvP" },
+		{ key = "HC", label = "Hardcore", none = true },
 	},
 }
 
@@ -72,12 +79,12 @@ local GROUP = {
 local FIXTURE = {
 	{
 		key = GROUP.key, name = GROUP.name, rule = GROUP.rule, filter = GROUP.filter, id = GROUP.id,
-		addon = GROUP.addon, subs = GROUP.subs, realms = { "Realmone", "Realmtwo" },
+		addon = GROUP.addon, opt = GROUP.opt, rulesets = GROUP.rulesets, realms = { "Realmone", "Realmtwo" },
 		guilds = {
-			{ name = "Olympus", sub = "NA-PVP-Alliance", members = { "Aaa-Realmone", "Bbb-Realmone" } },
-			{ name = "Hoelympus", sub = "NA-PVE-Alliance", members = { "Ddd-Realmtwo" } },
-			{ name = "Olympus Horde", sub = "NA-PVP-Horde", members = { "Ccc-Realmone" } },
-			{ name = "Olympus Pve", sub = "NA-PVE-Horde", members = { "Eee-Realmtwo" } },
+			{ name = "Olympus", rs = "PVP", members = { "Aaa-Realmone", "Bbb-Realmone" } },
+			{ name = "Hoelympus", rs = "PVE", members = { "Ddd-Realmtwo" } },
+			{ name = "Olympus Horde", rs = "RPPVP", members = { "Ccc-Realmone" } },
+			{ name = "Olympus Pve", rs = "RP", members = { "Eee-Realmtwo" } },
 			{ name = "Olympus Old", members = { "Fff-Realmone" } },
 		},
 	},
@@ -261,10 +268,10 @@ end
 
 -- one group's addon.MANAGED_DATA block, appended to body
 local function writeGroup(group, notes, body)
-	local members, subOf = {}, {}
+	local members, rsOf = {}, {}
 	for _, g in ipairs(group.guilds) do
 		members[g.name] = g.members
-		subOf[trim(g.name):lower()] = g.sub
+		rsOf[trim(g.name):lower()] = g.rs
 	end
 	local note
 	members, note = fixSurnames(group, members)
@@ -336,8 +343,8 @@ local function writeGroup(group, notes, body)
 	for gi, g in ipairs(gl) do
 		local packed = {}
 		for pos, n in ipairs(lists[gi]) do packed[pos] = free and n or n:match("^([^%-]+)%-") .. "-" .. realmOf(n) end
-		local sk = subOf[trim(g):lower()]
-		out[#out + 1] = ("\t\t{ name = %s,%s members = %s },"):format(q(g), sk and (" sub = %s,"):format(q(sk)) or "", q(table.concat(packed, "\n")))
+		local rk = rsOf[trim(g):lower()]
+		out[#out + 1] = ("\t\t{ name = %s,%s members = %s },"):format(q(g), rk and (" rs = %s,"):format(q(rk)) or "", q(table.concat(packed, "\n")))
 	end
 	out[#out + 1] = "\t},"
 	-- buckets: every index key, by realm key and then the first two bytes of
@@ -422,7 +429,7 @@ local function write(groups, notes, dataOut, manifestOut)
 	man[#man + 1] = "------------------------------------------------------------------------"
 	man[#man + 1] = "-- POUR SOCIAL SCORE - MANAGED (DEFAULT) GUILD LISTS: GROUP DESCRIPTORS"
 	man[#man + 1] = "-- Generated by tools/PSS_BuildManaged.lua - do not edit by hand."
-	man[#man + 1] = "-- Each group's rule and sub-rules only. The guilds and their members are in"
+	man[#man + 1] = "-- Each group's rule and ruleset boxes only. The guilds and their members are in"
 	man[#man + 1] = "-- the group's member addon, loaded when a rule of the group is on or its"
 	man[#man + 1] = "-- guilds are needed (PSS_GuildIgnoreList.lua)."
 	man[#man + 1] = "------------------------------------------------------------------------"
@@ -431,10 +438,12 @@ local function write(groups, notes, dataOut, manifestOut)
 	for _, group in ipairs(groups) do
 		man[#man + 1] = "addon.MANAGED.groups[#addon.MANAGED.groups + 1] = {"
 		man[#man + 1] = headLine(group)
-		if group.subs then
-			man[#man + 1] = "\tsubs = {"
-			for _, s in ipairs(group.subs) do
-				man[#man + 1] = ("\t\t{ key = %s, rule = %s, filter = %s, id = %s },"):format(q(s.key), q(s.rule), q(s.filter), q(s.id))
+		if group.rulesets then
+			man[#man + 1] = ("\t-- ruleset boxes; %s saves the keys of the cleared ones (none: drawn greyed)"):format(group.opt)
+			man[#man + 1] = ("\topt = %s,"):format(q(group.opt))
+			man[#man + 1] = "\trulesets = {"
+			for _, r in ipairs(group.rulesets) do
+				man[#man + 1] = ("\t\t{ key = %s, label = %s%s },"):format(q(r.key), q(r.label), r.none and ", none = true" or "")
 			end
 			man[#man + 1] = "\t},"
 		end
@@ -556,18 +565,18 @@ end
 -- (Forever names are unique per region; the game does not show the realm),
 -- so the group is written anyRealm and matched on the name alone in game
 local function fromSnapshot(snap)
-	assert(snap.v == 1, "snapshot v " .. tostring(snap.v) .. " not known")
-	local subKeys = {}
-	for _, s in ipairs(GROUP.subs) do subKeys[s.key] = true end
+	assert(snap.v == 2, "snapshot v " .. tostring(snap.v) .. " not known")
+	local rsKeys = {}
+	for _, r in ipairs(GROUP.rulesets) do rsKeys[r.key] = not r.none end
 	local guilds = {}
 	for _, g in ipairs(snap.guilds or {}) do
-		assert(subKeys[g.sub], "unknown sub-rule " .. tostring(g.sub) .. " for " .. tostring(g.name))
+		assert(rsKeys[g.rs], "unknown ruleset " .. tostring(g.rs) .. " for " .. tostring(g.name))
 		local list = {}
 		for _, n in ipairs(g.members or {}) do
 			assert(not n:find("-", 1, true), "member with a realm: " .. n)
 			list[#list + 1] = n
 		end
-		guilds[#guilds + 1] = { name = g.name, sub = g.sub, members = list }
+		guilds[#guilds + 1] = { name = g.name, rs = g.rs, members = list }
 	end
 	table.sort(guilds, function(x, y) return x.name < y.name end)
 	return guilds
@@ -610,14 +619,14 @@ if arg and arg[1] == "--reindex" then
 			else
 				for _, n in ipairs(v) do list[#list + 1] = n end	-- 3.0.0-dev11 to dev16
 			end
-			guilds[#guilds + 1] = { name = v.name, sub = v.sub, members = list }
+			guilds[#guilds + 1] = { name = v.name, rs = v.rs, members = list }
 		end
 	end
 	table.sort(guilds, function(x, y) return x.name < y.name end)
 	grp.guilds = guilds
 	grp.realms = REALMS[grp.key]
 	if grp.key == GROUP.key then
-		for _, f in ipairs({ "name", "rule", "filter", "id", "addon", "subs" }) do grp[f] = GROUP[f] end
+		for _, f in ipairs({ "name", "rule", "filter", "id", "addon", "opt", "rulesets" }) do grp[f] = GROUP[f] end
 	end
 	-- keep the merge notes from the old header
 	local notes = {}

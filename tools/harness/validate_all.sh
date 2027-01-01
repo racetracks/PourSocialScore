@@ -455,7 +455,7 @@ fi
 # only when the rule is on or members are needed. 3.9.0.165 ships OLYMPUS
 # with no members, so the member logic runs on the 3.9.0.163 list
 # (PSS_MANAGED_DATA, run.lua) and the shipped list has its own check.
-# The Olympus split (3.9.1) runs on the two-group fixture
+# The one Asmongold rule and its ruleset boxes (3.9.1.171) run on the two-group fixture
 # (fixtures/managed-groups.lua and its manifest), and its upgrade on the
 # fixtures/olympus_*_sv.lua saves.
 managed_fixture="$here/fixtures/managed-3.9.0.163.lua"
@@ -475,15 +475,25 @@ echo "$out" | grep -q "PASS communities shipped" || fail=1
 out=$(PSS_MANAGED_DATA="$here/fixtures/managed-groups.lua" PSS_MANAGED_MANIFEST="$here/fixtures/managed-groups-manifest.lua" lua5.1 "$here/run.lua" . - - "$here/check_olympus_split.lua" 2>&1 | grep -v '^|cff')
 echo "$out" | grep -E "PASS|FAIL"
 echo "$out" | grep -q "^PASS olympus split" || fail=1
+# the rule's ruleset boxes on the Chat Filters tab, all three looks (3.9.1.171)
+out=$(PSS_MANAGED_DATA="$here/../olympus/tests/expected-members.lua" lua5.1 "$here/run.lua" . - - "$here/check_olympus_window.lua" 2>&1 | grep -v '^|cff')
+echo "$out" | grep -E "PASS|FAIL"
+echo "$out" | grep -q "^PASS olympus window" || fail=1
 # the Olympus sync tools (O3): fetch.py on the recorded API replies, guard.py,
 # the builder's --json and the built file in game (Forever); no network
 out=$(sh "$here/../olympus/test_olympus.sh" 2>&1)
 echo "$out" | grep -E "PASS|FAIL"
 echo "$out" | grep -q "^PASS olympus tools" || fail=1
-for c in on off fmt1; do
-	out=$(PSS_OLY_CASE=$c lua5.1 "$here/run.lua" . "$here/fixtures/olympus_${c}_sv.lua" - "$here/check_olympus_upgrade.lua" 2>&1 | grep -v '^|cff')
+# step 16 (3.9.1.171): one rule, ruleset boxes, the own-rule cleanup; each
+# save logged in twice (the second login changes and reports nothing)
+for c in on off fmt1 s15all s15one s15none s15sub clean; do
+	md=; [ "$c" = clean ] && md="PSS_MANAGED_DATA=$here/../olympus/tests/expected-members.lua"
+	out=$(env $md PSS_OLY_CASE=$c lua5.1 "$here/run.lua" . "$here/fixtures/olympus_${c}_sv.lua" "$work/oly-$c.lua" "$here/check_olympus_upgrade.lua" 2>&1 | grep -v '^|cff')
 	echo "$out" | grep -E "PASS|FAIL"
 	echo "$out" | grep -q "^PASS olympus upgrade $c" || fail=1
+	out=$(env $md PSS_OLY_CASE=$c PSS_OLY_AGAIN=1 lua5.1 "$here/run.lua" . "$work/oly-$c.lua" - "$here/check_olympus_upgrade.lua" 2>&1 | grep -v '^|cff')
+	echo "$out" | grep -E "PASS|FAIL"
+	echo "$out" | grep -q "^PASS olympus upgrade $c again" || fail=1
 done
 # the same save left at step 12 by the 3.9.0.164 test build: step 14 removes the guilds (3.9.1.167)
 sed 's/step = 11, version = "3.9.0.163"/step = 12, version = "3.9.0.164"/' "$here/fixtures/managed_retire_sv.lua" > "$work/managed-164.lua"

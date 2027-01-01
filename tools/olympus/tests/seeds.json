@@ -14,15 +14,19 @@
 	"rulesets": {
 		"1": {
 			"name": "PvP",
-			"sub": "PVP"
+			"rs": "PVP"
 		},
 		"2": {
 			"name": "Normal",
-			"sub": "PVE"
+			"rs": "PVE"
+		},
+		"3": {
+			"name": "Roleplay",
+			"rs": "RP"
 		},
 		"15": {
 			"name": "Roleplay PvP",
-			"sub": "PVP"
+			"rs": "RPPVP"
 		}
 	},
 	"names": [

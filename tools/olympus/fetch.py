@@ -12,9 +12,10 @@
 #
 # Forever has no realms: a guild is the region plus its slug. No guild search
 # exists, so every seed name is tried as a slug (a miss is a cheap 404). The
-# sub-rule is the guild's ruleset (seeds.json rulesets: PvP id 1 and Roleplay
-# PvP id 15 -> PVP, Normal id 2 -> PVE; any other id is skipped) plus its
-# faction, region NA. A member is stored in the in-game form "First Last" (the
+# guild's ruleset box (3.9.1.171, one box per ruleset, both factions) comes
+# from its ruleset id (seeds.json rulesets: PvP id 1 -> PVP, Normal id 2 ->
+# PVE, Roleplay id 3 -> RP, Roleplay PvP id 15 -> RPPVP; any other id is
+# skipped with a NOTE). The faction is recorded, not used. A member is stored in the in-game form "First Last" (the
 # character name plus the surname from its key slug, "demon-speeding"), with
 # no realm: the game hides realm names, and Forever names are unique per
 # region, so the group is matched by name alone.
@@ -27,7 +28,6 @@ TOKEN_URL = "https://oauth.battle.net/token"
 GAP = 0.02		# seconds between calls: 50 a second, under the 100 a second limit
 HOUR_CAP = 30000	# calls an hour, under the 36,000 limit
 TRIES = 5
-FACTIONS = {"ALLIANCE": "Alliance", "HORDE": "Horde"}
 
 
 class ApiError(Exception):
@@ -146,7 +146,7 @@ def in_game_name(member):
 
 
 def ruleset_of(g, seeds):
-	# seeds.json rulesets: id -> sub-rule class (PVP, PVE)
+	# seeds.json rulesets: id -> ruleset box key (PVP, PVE, RP, RPPVP)
 	rid = (g.get("ruleset") or {}).get("id")
 	return rid, (seeds.get("rulesets") or {}).get(str(rid))
 
@@ -173,22 +173,22 @@ def fetch(src, seeds):
 			notes.append("skipped %s: name %r does not match" % (gs, name))
 			continue
 		rid, rs = ruleset_of(g, seeds)
-		fac = FACTIONS.get((g.get("faction") or {}).get("type"))
-		if not rs or not fac:
-			notes.append("skipped %s: ruleset %s (%s) or faction %s not in seeds.json" % (gs, rid, (g.get("ruleset") or {}).get("name"), (g.get("faction") or {}).get("type")))
+		fac = (g.get("faction") or {}).get("type")
+		if not rs:
+			notes.append("skipped %s: ruleset %s (%s) not in seeds.json" % (gs, rid, (g.get("ruleset") or {}).get("name")))
 			continue
 		roster = src.get(path + "/roster", ns)
 		if roster is None:
 			raise ApiError("%s: guild found but roster missing" % gs)
 		members = sorted({n for n in (in_game_name(m) for m in roster.get("members") or []) if n}, key=str.lower)
-		guilds.append({"name": name, "slug": gs, "ruleset": rid, "faction": fac.upper(), "sub": "NA-%s-%s" % (rs["sub"], fac),
+		guilds.append({"name": name, "slug": gs, "ruleset": rid, "faction": fac, "rs": rs["rs"],
 			"member_count": g.get("member_count"), "members": members})
 	guilds.sort(key=lambda x: x["slug"])
-	subs = {}
+	per = {}
 	for g in guilds:
-		subs[g["sub"]] = subs.get(g["sub"], 0) + len(g["members"])
-	snap = {"v": 1, "region": seeds["region"], "namespace": ns,
-		"total": sum(subs.values()), "subs": dict(sorted(subs.items())), "guilds": guilds}
+		per[g["rs"]] = per.get(g["rs"], 0) + len(g["members"])
+	snap = {"v": 2, "region": seeds["region"], "namespace": ns,
+		"total": sum(per.values()), "rulesets": dict(sorted(per.items())), "guilds": guilds}
 	return snap, notes
 
 
@@ -219,7 +219,7 @@ def main(argv):
 	with open(opts["--out"], "w") as f:
 		json.dump(snap, f, indent="\t", ensure_ascii=True)
 		f.write("\n")
-	print("fetch: %d guilds, %d members %s" % (len(snap["guilds"]), snap["total"], json.dumps(snap["subs"])))
+	print("fetch: %d guilds, %d members %s" % (len(snap["guilds"]), snap["total"], json.dumps(snap["rulesets"])))
 	return 0
 
 

@@ -1,5 +1,5 @@
 {
-	"about": "Olympus sync seeds (tools/olympus/fetch.py): guild names tried as slugs on Forever US, the name filter, and per guild ruleset id its sub-rule class (PVP or PVE). A ruleset not listed is skipped. No realms: members are matched by name. Add a name by hand as one line in names.",
+	"about": "Olympus sync seeds (tools/olympus/fetch.py): guild names tried as slugs on Forever US, the name filter, and per guild ruleset id its ruleset box (PVP, PVE, RP, RPPVP; HC once Forever lists a Hardcore ruleset). A ruleset not listed is skipped. No realms: members are matched by name. Add a name by hand as one line in names.",
 	"region": "us",
 	"namespace": "profile-forever-us",
 	"match": [
@@ -14,15 +14,19 @@
 	"rulesets": {
 		"1": {
 			"name": "PvP",
-			"sub": "PVP"
+			"rs": "PVP"
 		},
 		"2": {
 			"name": "Normal",
-			"sub": "PVE"
+			"rs": "PVE"
+		},
+		"3": {
+			"name": "Roleplay",
+			"rs": "RP"
 		},
 		"15": {
 			"name": "Roleplay PvP",
-			"sub": "PVP"
+			"rs": "RPPVP"
 		}
 	},
 	"names": [
