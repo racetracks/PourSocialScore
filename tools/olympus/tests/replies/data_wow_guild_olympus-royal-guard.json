@@ -1,0 +1,11 @@
+{
+ "faction": {
+  "type": "ALLIANCE"
+ },
+ "member_count": 2,
+ "name": "Olympus royal guard",
+ "ruleset": {
+  "id": 15,
+  "name": "Roleplay PvP"
+ }
+}

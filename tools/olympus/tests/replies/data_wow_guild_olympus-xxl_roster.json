@@ -1,0 +1,20 @@
+{
+ "members": [
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/sivam-moorthy?namespace=profile-forever-us"
+    },
+    "name": "Sivam"
+   }
+  },
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/warr-bo?namespace=profile-forever-us"
+    },
+    "name": "Warr"
+   }
+  }
+ ]
+}

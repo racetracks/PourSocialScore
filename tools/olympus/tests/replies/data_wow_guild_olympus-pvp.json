@@ -1,0 +1,11 @@
+{
+ "faction": {
+  "type": "ALLIANCE"
+ },
+ "member_count": 4,
+ "name": "OLYMPUS PVP",
+ "ruleset": {
+  "id": 1,
+  "name": "PvP"
+ }
+}

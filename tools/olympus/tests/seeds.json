@@ -1,0 +1,39 @@
+{
+	"about": "Test seeds for tools/olympus/test_olympus.sh. replies/ holds the live runs' replies of 2026-12-31 (olympus-royal-guard's roster: 2027-01-01), trimmed to a few members each; made up: olympus-renamed (a guild without olympus in its name) and the first OLYMPUS I member added to OLYMPUS II (a player in two guilds). Olympus Missing has no reply (a 404); OLYMPUS  I repeats a slug.",
+	"region": "us",
+	"namespace": "profile-forever-us",
+	"match": [
+		"olympus"
+	],
+	"aliases": [
+		"HOELYMPUS",
+		"HOLYPMUS",
+		"OYLMPUS",
+		"OLMPUS"
+	],
+	"rulesets": {
+		"1": {
+			"name": "PvP",
+			"sub": "PVP"
+		},
+		"2": {
+			"name": "Normal",
+			"sub": "PVE"
+		},
+		"15": {
+			"name": "Roleplay PvP",
+			"sub": "PVP"
+		}
+	},
+	"names": [
+		"OLYMPUS I",
+		"Olympus PVP",
+		"DARK OLYMPUS",
+		"Olympus XXL",
+		"OLYMPUS II",
+		"Olympus Royal Guard",
+		"Olympus Renamed",
+		"Olympus Missing",
+		"OLYMPUS  I"
+	]
+}

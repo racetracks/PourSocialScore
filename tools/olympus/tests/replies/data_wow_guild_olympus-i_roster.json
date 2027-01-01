@@ -1,0 +1,36 @@
+{
+ "members": [
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/moonlight-shadows?namespace=profile-forever-us"
+    },
+    "name": "Moonlight"
+   }
+  },
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/savvy-dad?namespace=profile-forever-us"
+    },
+    "name": "Savvy"
+   }
+  },
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/smite-memaybe?namespace=profile-forever-us"
+    },
+    "name": "Smite"
+   }
+  },
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/r%C3%B6ach-k%C3%AFng?namespace=profile-forever-us"
+    },
+    "name": "R\u00f6ach"
+   }
+  }
+ ]
+}

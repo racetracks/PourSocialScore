@@ -39,7 +39,10 @@ end
 -- buckets[realm key][first two bytes of the name key] is one string
 -- "\n<name key>=<number>..." searched with a plain find, and each guild's
 -- members are one string ("Name-<realm number>\n..."), split only while a
--- list is looked at.
+-- list is looked at. A group written anyRealm (the Olympus sync, 3.9.1.170)
+-- lists "First Last" with no realm and its buckets have no realm level:
+-- buckets[first two bytes] is matched on the name part of the canon key
+-- alone, whatever realm chat shows (Forever names are unique per region).
 local pm, pmFor
 local function state()
 	local m = G.guildLevel()
@@ -57,7 +60,7 @@ local function state()
 					if list and list.name == entry.name then pm.names[gkey] = { packed = list.members, realms = gdata.realms } end
 				end
 			end
-			if gdata then pm.lists[#pm.lists + 1] = { buckets = gdata.buckets or {}, gkeys = gkeys } end
+			if gdata then pm.lists[#pm.lists + 1] = { buckets = gdata.buckets or {}, gkeys = gkeys, anyRealm = gdata.anyRealm == true } end
 		end
 	end
 	return pm
@@ -98,12 +101,13 @@ function P.ShippedOf(ck)
 	local realm, base = sub(ck, dash + 1), sub(ck, 1, dash - 1)
 	local first = sub(base, 1, 2)
 	for i = 1, #lists do
-		local rb = lists[i].buckets[realm]
+		local l = lists[i]
+		local rb = l.anyRealm and l.buckets or l.buckets[realm]
 		local bucket = rb and rb[first]
 		local v = bucket and bucketValue(bucket, base)
 		if v then
 			local gi = math.floor(v / 65536)
-			local gkey = lists[i].gkeys[gi]
+			local gkey = l.gkeys[gi]
 			if gkey then return gkey, v - gi * 65536 end
 		end
 	end
@@ -133,11 +137,10 @@ function P.Stats()
 	local st = state()
 	local shipped, indexed = 0, 0
 	for _, n in pairs(m.count) do shipped = shipped + n end
+	local function count(bucket) for _ in bucket:gmatch("\n") do indexed = indexed + 1 end end
 	for _, l in ipairs(st.lists) do
 		for _, rb in pairs(l.buckets) do
-			for _, bucket in pairs(rb) do
-				for _ in bucket:gmatch("\n") do indexed = indexed + 1 end
-			end
+			if l.anyRealm then count(rb) else for _, bucket in pairs(rb) do count(bucket) end end
 		end
 	end
 	local kept, cached = 0, 0

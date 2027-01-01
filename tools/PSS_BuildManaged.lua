@@ -11,9 +11,17 @@
 --   lua PSS_BuildManaged.lua <path to Olympus.lua> [data out] [descriptor out]
 --   lua PSS_BuildManaged.lua --reindex <data file> [data out] [descriptor out]
 --   lua PSS_BuildManaged.lua --fixture [data out] [descriptor out]
+--   lua PSS_BuildManaged.lua --json <snapshot.json> [data out] [descriptor out]
 -- The outputs default to the two files above; --fixture writes the constant
 -- FIXTURE (several groups, sub-rules) to
 -- tools/harness/fixtures/managed-groups.lua and managed-groups-manifest.lua.
+--
+-- --json reads the Olympus sync snapshot that tools/olympus/fetch.py writes
+-- from the Blizzard API (Forever US): each guild with its sub-rule and its
+-- members as "First Last" with no realm. The group is written anyRealm: the
+-- members stay realmless and the buckets have no realm level, so the game
+-- matches the name part of PSS_CanonPlayer's key whatever realm chat shows
+-- (Forever names are unique per region; realm names are hidden in game).
 --
 -- Every name is checked against the group's realms (REALMS): a Camelot
 -- surname stored as a realm ("First-Last") is dropped or converted
@@ -173,9 +181,15 @@ local function gameLower(s)
 	end))
 end
 
+-- the name part of a canon key, for a group matched by name alone (anyRealm)
+local function canonName(name)
+	assert(not name:find("-", 1, true), "name-only member with a realm: " .. name)
+	return (trim(name):gsub("%s+", " "):lower())
+end
+
 -- every index key for a name: plain Lua's and, when different, the game's
-local function indexKeys(name)
-	local ck = canonPlayer(name)
+local function indexKeys(name, anyRealm)
+	local ck = anyRealm and canonName(name) or canonPlayer(name)
 	local gk = gameLower(ck)
 	if gk ~= ck then return ck, gk end
 	return ck
@@ -282,7 +296,7 @@ local function writeGroup(group, notes, body)
 		table.sort(src, byLower)
 		local list = {}
 		for _, n in ipairs(src) do
-			local ck, gk = indexKeys(n)
+			local ck, gk = indexKeys(n, group.anyRealm)
 			if taken[ck] or (gk and taken[gk]) then
 				dropped = dropped + 1
 			else
@@ -299,6 +313,11 @@ local function writeGroup(group, notes, body)
 	local out = body
 	out[#out + 1] = ("addon.MANAGED_DATA[%s] = {"):format(q(group.key))
 	out[#out + 1] = headLine(group)
+	local free = group.anyRealm
+	if free then
+		out[#out + 1] = "\t-- anyRealm: members are \"First Last\" with no realm; chat matches on the name alone"
+		out[#out + 1] = "\tanyRealm = true,"
+	end
 	-- realms: display spelling, numbered in order of first use
 	local realms, realmNo = {}, {}
 	local function realmOf(n)
@@ -306,16 +325,17 @@ local function writeGroup(group, notes, body)
 		if not realmNo[r] then realms[#realms + 1] = r realmNo[r] = #realms end
 		return realmNo[r]
 	end
-	out[#out + 1] = "\t-- realms[n] = realm as displayed; a member \"Name-n\" is Name-realms[n]"
+	if not free then out[#out + 1] = "\t-- realms[n] = realm as displayed; a member \"Name-n\" is Name-realms[n]" end
 	local rl = {}
-	for _, list in ipairs(lists) do for _, n in ipairs(list) do realmOf(n) end end
+	if not free then for _, list in ipairs(lists) do for _, n in ipairs(list) do realmOf(n) end end end
 	for _, r in ipairs(realms) do rl[#rl + 1] = q(r) end
 	out[#out + 1] = #rl == 0 and "\trealms = {}," or ("\trealms = { %s },"):format(table.concat(rl, ", "))
-	out[#out + 1] = "\t-- guilds[n] = { name = guild, members = \"Name-realm number\\n...\" } (the guild list)"
+	out[#out + 1] = free and "\t-- guilds[n] = { name = guild, members = \"First Last\\n...\" } (the guild list)"
+		or "\t-- guilds[n] = { name = guild, members = \"Name-realm number\\n...\" } (the guild list)"
 	out[#out + 1] = "\tguilds = {"
 	for gi, g in ipairs(gl) do
 		local packed = {}
-		for pos, n in ipairs(lists[gi]) do packed[pos] = n:match("^([^%-]+)%-") .. "-" .. realmOf(n) end
+		for pos, n in ipairs(lists[gi]) do packed[pos] = free and n or n:match("^([^%-]+)%-") .. "-" .. realmOf(n) end
 		local sk = subOf[trim(g):lower()]
 		out[#out + 1] = ("\t\t{ name = %s,%s members = %s },"):format(q(g), sk and (" sub = %s,"):format(q(sk)) or "", q(table.concat(packed, "\n")))
 	end
@@ -325,7 +345,8 @@ local function writeGroup(group, notes, body)
 	-- position>" per key)
 	local buckets, rkeys = {}, {}
 	local function put(k, v)
-		local base, realm = k:match("^([^%-]+)%-(.+)$")
+		local base, realm = k, ""
+		if not free then base, realm = k:match("^([^%-]+)%-(.+)$") end
 		if not buckets[realm] then buckets[realm] = { keys = {} } rkeys[#rkeys + 1] = realm end
 		local rb, b = buckets[realm], base:sub(1, 2)
 		if not rb[b] then rb[b] = {} rb.keys[#rb.keys + 1] = b end
@@ -334,15 +355,25 @@ local function writeGroup(group, notes, body)
 	end
 	for gi, list in ipairs(lists) do
 		for pos, n in ipairs(list) do
-			local ck, gk = indexKeys(n)
+			local ck, gk = indexKeys(n, free)
 			put(ck, gi * 65536 + pos)
 			if gk then put(gk, gi * 65536 + pos) end
 		end
 	end
 	table.sort(rkeys)
-	out[#out + 1] = "\t-- buckets[realm key][first two bytes of the name key] ="
-	out[#out + 1] = "\t--   \"\\n<name key>=<guild number * 65536 + position>...\" (key = PSS_CanonPlayer)"
-	out[#out + 1] = "\tbuckets = {"
+	if free then
+		out[#out + 1] = "\t-- buckets[first two bytes of the name key] ="
+		out[#out + 1] = "\t--   \"\\n<name key>=<guild number * 65536 + position>...\" (key = PSS_CanonPlayer's name part)"
+		out[#out + 1] = "\tbuckets = {"
+		local rb = buckets[""] or { keys = {} }
+		table.sort(rb.keys)
+		for _, b in ipairs(rb.keys) do out[#out + 1] = ("\t\t[%s] = %s,"):format(q(b), q(table.concat(rb[b]))) end
+		rkeys = {}
+	else
+		out[#out + 1] = "\t-- buckets[realm key][first two bytes of the name key] ="
+		out[#out + 1] = "\t--   \"\\n<name key>=<guild number * 65536 + position>...\" (key = PSS_CanonPlayer)"
+		out[#out + 1] = "\tbuckets = {"
+	end
 	for _, realm in ipairs(rkeys) do
 		local rb = buckets[realm]
 		table.sort(rb.keys)
@@ -421,6 +452,135 @@ end
 
 if arg and arg[1] == "--fixture" then
 	write(FIXTURE, nil, arg[2] or FIXTURE_DATA, arg[3] or FIXTURE_MANIFEST)
+	return
+end
+
+------------------------------------------------------------------------
+-- --json: an Olympus sync snapshot (tools/olympus/fetch.py) -> managed file
+------------------------------------------------------------------------
+-- A small JSON reader (objects, arrays, strings with \u escapes as UTF-8,
+-- numbers, true, false, null) for the snapshot only.
+local function decodeJSON(s)
+	local pos = 1
+	local function fail(what) error(("json: %s at byte %d"):format(what, pos)) end
+	local function ws() pos = s:find("[^ \t\r\n]", pos) or #s + 1 end
+	local value
+	local function str()
+		local out, i = {}, pos + 1
+		while true do
+			local c = s:sub(i, i)
+			if c == "" then fail("unterminated string") end
+			if c == '"' then pos = i + 1 return table.concat(out) end
+			if c == "\\" then
+				local e = s:sub(i + 1, i + 1)
+				local simple = { ['"'] = '"', ["\\"] = "\\", ["/"] = "/", b = "\b", f = "\f", n = "\n", r = "\r", t = "\t" }
+				if simple[e] then
+					out[#out + 1], i = simple[e], i + 2
+				elseif e == "u" then
+					local cp = tonumber(s:sub(i + 2, i + 5), 16) or fail("bad \\u")
+					i = i + 6
+					if cp >= 0xD800 and cp <= 0xDBFF and s:sub(i, i + 1) == "\\u" then
+						local lo = tonumber(s:sub(i + 2, i + 5), 16) or fail("bad \\u")
+						cp, i = 0x10000 + (cp - 0xD800) * 1024 + (lo - 0xDC00), i + 6
+					end
+					if cp < 0x10000 then
+						out[#out + 1] = utf8Char(cp)
+					else
+						out[#out + 1] = string.char(0xF0 + math.floor(cp / 262144), 0x80 + math.floor(cp / 4096) % 64, 0x80 + math.floor(cp / 64) % 64, 0x80 + cp % 64)
+					end
+				else
+					fail("bad escape")
+				end
+			else
+				local j = s:find('["\\]', i) or fail("unterminated string")
+				out[#out + 1], i = s:sub(i, j - 1), j
+			end
+		end
+	end
+	function value()
+		ws()
+		local c = s:sub(pos, pos)
+		if c == "{" then
+			local t = {}
+			pos = pos + 1
+			ws()
+			if s:sub(pos, pos) == "}" then pos = pos + 1 return t end
+			while true do
+				ws()
+				if s:sub(pos, pos) ~= '"' then fail("key expected") end
+				local k = str()
+				ws()
+				if s:sub(pos, pos) ~= ":" then fail("':' expected") end
+				pos = pos + 1
+				t[k] = value()
+				ws()
+				c = s:sub(pos, pos)
+				pos = pos + 1
+				if c == "}" then return t end
+				if c ~= "," then fail("',' expected") end
+			end
+		elseif c == "[" then
+			local t = {}
+			pos = pos + 1
+			ws()
+			if s:sub(pos, pos) == "]" then pos = pos + 1 return t end
+			while true do
+				t[#t + 1] = value()
+				ws()
+				c = s:sub(pos, pos)
+				pos = pos + 1
+				if c == "]" then return t end
+				if c ~= "," then fail("',' expected") end
+			end
+		elseif c == '"' then
+			return str()
+		end
+		for word, v in pairs({ ["true"] = true, ["false"] = false, ["null"] = "\0null" }) do
+			if s:sub(pos, pos + #word - 1) == word then
+				pos = pos + #word
+				if v == "\0null" then return nil end
+				return v
+			end
+		end
+		local num = s:match("^-?%d+%.?%d*[eE]?[-+]?%d*", pos)
+		if num and num ~= "" then pos = pos + #num return tonumber(num) end
+		fail("value expected")
+	end
+	local v = value()
+	ws()
+	if pos <= #s then fail("trailing data") end
+	return v
+end
+
+-- snapshot guild -> writer guild: members stay "First Last" with no realm
+-- (Forever names are unique per region; the game does not show the realm),
+-- so the group is written anyRealm and matched on the name alone in game
+local function fromSnapshot(snap)
+	assert(snap.v == 1, "snapshot v " .. tostring(snap.v) .. " not known")
+	local subKeys = {}
+	for _, s in ipairs(GROUP.subs) do subKeys[s.key] = true end
+	local guilds = {}
+	for _, g in ipairs(snap.guilds or {}) do
+		assert(subKeys[g.sub], "unknown sub-rule " .. tostring(g.sub) .. " for " .. tostring(g.name))
+		local list = {}
+		for _, n in ipairs(g.members or {}) do
+			assert(not n:find("-", 1, true), "member with a realm: " .. n)
+			list[#list + 1] = n
+		end
+		guilds[#guilds + 1] = { name = g.name, sub = g.sub, members = list }
+	end
+	table.sort(guilds, function(x, y) return x.name < y.name end)
+	return guilds
+end
+
+if arg and arg[1] == "--json" then
+	local path = assert(arg[2], "usage: lua PSS_BuildManaged.lua --json <snapshot.json> [data out] [descriptor out]")
+	local fh = assert(io.open(path, "rb"))
+	local snap = decodeJSON(fh:read("*a"))
+	fh:close()
+	GROUP.guilds, GROUP.realms, GROUP.anyRealm = fromSnapshot(snap), nil, true
+	local notes = { ("-- From the Olympus sync snapshot (tools/olympus/snapshot.json, Blizzard API %s %s)."):format(tostring(snap.region), tostring(snap.namespace)) }
+	write({ GROUP }, notes, arg[3], arg[4])
 	return
 end
 

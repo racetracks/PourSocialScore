@@ -1,0 +1,11 @@
+{
+ "faction": {
+  "type": "HORDE"
+ },
+ "member_count": 2,
+ "name": "Olympus XXL",
+ "ruleset": {
+  "id": 1,
+  "name": "PvP"
+ }
+}

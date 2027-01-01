@@ -46,6 +46,32 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 ## Builds
 <!-- builds: newest first; tools/build_history.py roll writes here -->
 
+### 3.9.1.170 - Managed Communities: Asmongold members match by name alone on Forever
+
+- Branch: `claude/olympus-o3-tooling`; [PR #295](https://github.com/racetracks/PourSocialScore/pull/295) (same PR as 3.9.1.169).
+- What changed and why: the author, 2027-01-01, "we can't determine the realm. there are several dozen realms. don't build any logic around realm names". The ruleset-to-realm table is gone from `tools/olympus/seeds.json` and `fetch.py`; `PSS_BuildManaged.lua --json` writes the Olympus group `anyRealm = true` (members "First Last", one bucket set by name, `tools/PSS_BuildManaged.lua:184-195`, `:302-380`); `P.ShippedOf` ignores the realm of the incoming canon key for such a group (`PourSocialScore_Communities/PSS_CommunityLogic.lua:95-115`); realm groups are unchanged (the `--fixture` output is byte for byte the same). Ruleset 15 Roleplay PvP maps to PVP (the 3.9.1.169 card is superseded). Measured, live run of 2027-01-01 (53 guilds, 21,820 members): member file 898 KB, 891 KB resident, 853 KB compiled (the realm version of 3.9.1.169: 940, 982 and 896 KB for 52 guilds); `PSS_CommunityLogic.lua` compiled 8,955 to 9,168 bytes.
+- Docs updated: `tools/olympus/README.md#member-key`, `docs/pss/07_HARNESS.md`, `docs/pss/06_STATUS_AND_NEXT.md`, this entry.
+- Tests run: `tools/olympus/test_olympus.sh` (`tools/harness/check_olympus_sync.lua` now: a member listed "First Last" blocked as "First Last-AnyRealm", "-Camwowau1realm2pvp" and with no realm, not blocked with the rule off, a realm-matched fixture group still needs its realm; fails on the 3.9.1.169 lookup); rules check; full validation with the real saves.
+- Not shown by the simulation: the game's lower case of non-ASCII capitals in chat names (the stub lowers A to Z only).
+- In-game checks: with the shipped list still empty, none can show a block yet; O5 checks that a listed Olympus name is filtered whatever realm suffix chat shows.
+
+### 3.9.1.169 (from 06 Now)
+
+**3.9.1.169, Olympus sync tools: fetch, safety stop and builder for the Asmongold lists (no player change) (branch `claude/olympus-o3-tooling`, PR #295):** Olympus sync O3: `tools/olympus/` fetch, guard, seeds and the builder's `--json`, tested offline on recorded API replies; no addon change; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
+
+### 3.9.1.169 - Olympus sync tools: fetch, safety stop and builder for the Asmongold lists (no player change)
+
+- Branch: `claude/olympus-o3-tooling`; [PR #295](https://github.com/racetracks/PourSocialScore/pull/295).
+- What changed and why: Olympus sync build O3 ([plan](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#5-build-plan)): `tools/olympus/fetch.py` (Blizzard API, Forever US, guild and roster by slug; sub-rule from ruleset and faction), `tools/olympus/guard.py` (plan decision 8), `tools/olympus/seeds.json` (119 names plus OLYMPUS I to C, rulesets with their in-game realm), `PSS_BuildManaged.lua --json` (`tools/PSS_BuildManaged.lua:434-566`); member key "First Last-<realm of the ruleset>", decided from the saves (`tools/olympus/README.md#member-key`). Fix: `tools/bump_version.sh` now also bumps the `PSS_Communities_*` TOCs (3.9.1.168's bump left `PSS_Communities_Olympus` behind, which `check_toc.sh` failed). No addon code changes; the shipped list stays empty until O4.
+- Docs updated: `tools/olympus/README.md` (new), `docs/pss/07_HARNESS.md` (Olympus sync tools, changelog), `docs/pss/06_STATUS_AND_NEXT.md`, this entry (and entries 3.9.0.161 to 3.9.0.163 moved to `docs/pss/reference/14_build-history-3.9.0.161-to-3.9.0.163.md`).
+- Tests run: `tools/olympus/test_olympus.sh` (recorded replies, guard stops, builder output = expected file, built file in the Forever harness: `tools/harness/check_olympus_sync.lua`), added to `tools/harness/validate_all.sh`; rules check; full validation with the real saves against main.
+- Not shown by the simulation: the game's lower case of non-ASCII capitals in chat names (the stub lowers A to Z only).
+- In-game checks: none for this build (no addon change); the list checks come with O4's data PR.
+
+### 3.9.1.168 (from 06 Now)
+
+**3.9.1.168, Managed Communities: Asmongold rule with four sub-rules (NA PvP and PvE, Alliance and Horde); its member list is its own addon, loaded only when the rule is on (branch `claude/olympus-o2-split`, PR #294):** Managed Communities: Asmongold rule with four sub-rules (NA PvP and PvE, Alliance and Horde); its member list is its own addon, loaded only when the rule is on; upgrade step 15 turns the sub-rules on where the rule was on; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
+
 ### 3.9.1.168 - Managed Communities: Asmongold rule with four sub-rules (NA PvP and PvE, Alliance and Horde); its member list is its own addon, loaded only when the rule is on
 
 - Branch: `claude/olympus-o2-split`; [PR #294](https://github.com/racetracks/PourSocialScore/pull/294).
@@ -109,51 +135,10 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 - Not shown by the simulation: the real AddOns load order and LoadAddOn timing at the upgrade login; the guild invite window closing; chat and combat lockdown timing.
 - In-game checks: the list in PR #292 (upgrade report line, OLYMPUS only and empty, invite declined, nothing captured, own rules unchanged).
 
-### 3.9.0.163 (from 06 Now)
-
-**3.9.0.163, Forever patch fixes, Spyglass and TestKit (branch `claude/amazing-bardeen-uhjhue`, PR #291):** the full release of everything since 3.7.0.114 on PR #291 (notes: top section of `history.txt`; pre-release old-save test waived by the author, 2026-11-21); the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
-
-### 3.9.0.163 - Forever patch fixes, Spyglass and TestKit
-
-- Branch: `claude/amazing-bardeen-uhjhue`; [PR #291](https://github.com/racetracks/PourSocialScore/pull/291).
-- What changed and why: full release of everything since 3.7.0.114 (summary in `history.txt`, top section), on PR #291 with 3.9.0.162; no code change, version, history and docs only.
-- Docs updated: `**/*.toc`; `versions.json`; `history.txt`; `docs/pss/14_BUILD_HISTORY.md`; `docs/pss/06_STATUS_AND_NEXT.md`; `docs/pss/15_ROUTES.md`; `docs/pss/13_CHANGES_IN_TRAIN.md`; `docs/pss/01_HANDOVER.md`; `docs/pss/05_RELEASE.md`.
-- Tests run: `sh tools/check_rules.sh`, `python3 tools/versions.py prs 3.9.0.163`; the pre-release old-save test is waived by the author.
-- Not shown by the simulation: nothing new (no code change).
-- In-game checks: none (waived by the author, 2026-11-21).
-
-### 3.9.0.162 (from 06 Now)
-
-**3.9.0.162, PSS TestKit objective tracker (branch `claude/amazing-bardeen-uhjhue`, PR #291):** PSS TestKit objective tracker (K162a to K162e): `PSS_TestKit/PSS_TK_Track.lua`, service `testkit.track`, the pop-out window; no change for players; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`). Also fixed: PSS failed to start after a Forever client patch (realm name late at load).
-
-### 3.9.0.162 - PSS TestKit objective tracker
-
-- Branch: `claude/amazing-bardeen-uhjhue`; [PR #291](https://github.com/racetracks/PourSocialScore/pull/291).
-- What changed and why: the objective tracker `PSS_TestKit/PSS_TK_Track.lua` (K162a), service `testkit.track`, the objective pop-out window (K162e), `T.DEV` moved to `PSS_TestKit/PSS_TK_Text.lua:45`, harness tests TK-UT-10 and TK-UT-11 (K162b), a Forever-only example string with the TBC string deferred and the reload proof ut14c and ut14d (K162c); `check_testkit.lua` now 20 tests. Pack spec correction: the D15 services (`core.version`, `core.upgradeReport`, `core.messages`, `ui.state`) live in `PourSocialScore_Libraries/PSS_Commands.lua:181` to `:202`, not in the bus core file (8 KB memory gate).
-- Docs updated: `docs/pss/06_STATUS_AND_NEXT.md`, scratch code map (addon-helper) `06_Architecture.md` and `00_Changelog.md` (rows for the tracker, `testkit.track`, the pop-out, `T.DEV`), scratch pack specs `api-core-integration.md` and `build-161.md` (commands file named, Changelog rows), scratch `documents/features/service-bus-helper/` `09_Current_Features.md`, `14_Code_Reference.md`, `00_Changelog.md` (`testkit.track` row).
-- Tests run: `sh tools/check_rules.sh`, `sh tools/harness/validate_all.sh` (FAIL set equal to origin/main's, issue #288), `lua5.1 tools/harness/check_testkit.lua`.
-- Not shown by the simulation: the tracker, the pop-out and the string import in the real client.
-- Also fixed: PSS failed to start after a Forever client patch (the realm name is nil or empty at file load): `M.PSS_ReadIdentity` (`PourSocialScore/PSS_Globals.lua`) reads it again at ADDON_LOADED and PLAYER_ENTERING_WORLD; harness `tools/harness/check_realm_late.lua`, stub `PSS_REALM_LATE`.
-- Docs updated: `docs/pss/06_STATUS_AND_NEXT.md`, `history.txt`, this file (combined builds row).
-- In-game checks: CHK-00264 on Forever only (TBC deferred, issue #287); UX item TK-UX-09; CHK-00265 note-and-number /reload step.
-
-### 3.9.0.161 (from 06 Now)
-
-**3.9.0.161, PSS TestKit runner (branch `claude/build-3-9-0-161-52m6y3`, PR #289):** PSS TestKit runner (K161a to K161h); no change for players; `devMode` moved to `PSS_TestKitDB`, the core save is never written by the kit; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
-
-### 3.9.0.161 - PSS TestKit runner
-
-- Branch: `claude/build-3-9-0-161-52m6y3`; [PR #289](https://github.com/racetracks/PourSocialScore/pull/289).
-- What changed and why: the kit runner `PSS_TestKit/PSS_TK_Run.lua` and allow list `PSS_TK_Allow.lua` (K161a to K161d), the four D15 core services in `PourSocialScore_Libraries/PSS_Commands.lua`, `M.PSS_MSGS`, `M.PSS_WindowState`, `M.PSS_TK_DEV`; `devMode` moved from the core option row to `PSS_TestKitDB` (core save never written by the kit; an old saved `devMode` is left untouched); the `selftest` fixture and `check_testkit.lua` now 17 tests.
-- Docs updated: `docs/pss/06_STATUS_AND_NEXT.md`, scratch code map `06_Architecture.md` and `00_Changelog.md` (rows for the four D15 services, `M.PSS_MSGS`, `M.PSS_WindowState`, `M.PSS_TK_DEV`), scratch `documents/features/service-bus-helper/` (four services).
-- Fix (PR #289, before merge): test strings: self-test checks its own run id, example id 3.9.0.161-1, TK-UT-30 imports over a non-empty run list (CHK-00263, CHK-00265 string faults).
-- Tests run: `sh tools/check_rules.sh`, `sh tools/harness/validate_all.sh` (FAIL set equal to origin/main's, issue #288), `lua5.1 tools/harness/check_testkit.lua`.
-- Not shown by the simulation: the runner and the developer-mode checkbox in the real client; string import on Forever.
-- In-game checks: CHK-00263 and CHK-00265 on Forever only (TBC deferred, issue #287); UX items TK-UX-06, 07, 08, 10, 11, 12, 14.
-
-Builds from 3.9.0.160 down: `reference/14_build-history-to-3.9.0.160.md` and the files under Older history.
+Builds from 3.9.0.163 down: `reference/14_build-history-3.9.0.161-to-3.9.0.163.md`, `reference/14_build-history-to-3.9.0.160.md` and the files under Older history.
 
 ## Older history
+- 3.9.0.161 to 3.9.0.163: [`reference/14_build-history-3.9.0.161-to-3.9.0.163.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.0.161-to-3.9.0.163.md)
 - 3.9.0.158 to 3.9.0.159: [`reference/14_build-history-3.9.0.158-to-3.9.0.159.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.0.158-to-3.9.0.159.md)
 - 3.9.0.154 to 3.9.0.157: [`reference/14_build-history-3.9.0.154-to-3.9.0.157.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.0.154-to-3.9.0.157.md)
 - 3.8.0.150 to 3.8.0.153: [`reference/14_build-history-3.8.0.150-to-3.8.0.153.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.8.0.150-to-3.8.0.153.md)
@@ -171,6 +156,7 @@ Builds from 3.9.0.160 down: `reference/14_build-history-to-3.9.0.160.md` and the
 ## Changelog
 | Date | Reference | Change |
 | --- | --- | --- |
+| 2026-12-31 | 3.9.1.169, branch claude/olympus-o3-tooling | entries 3.9.0.161 to 3.9.0.163 moved word for word to `reference/14_build-history-3.9.0.161-to-3.9.0.163.md` (size cap) |
 | 2026-12-31 | 3.9.1.167, branch claude/busy-euler-jjork2 | entries 3.9.0.158 to 3.9.0.159 moved word for word to `reference/14_build-history-3.9.0.158-to-3.9.0.159.md` (size cap) |
 | 2026-12-31 | 3.9.1.165, branch claude/busy-euler-jjork2 | entries 3.9.0.154 to 3.9.0.157 moved word for word to `reference/14_build-history-3.9.0.154-to-3.9.0.157.md` (size cap) |
 | 2026-11-13 | this file | entries 3.8.0.145 to 3.8.0.149 moved word for word to `reference/14_build-history-3.8.0.145-to-3.8.0.149.md` (size cap after merging PR #277 into 3.9.0.154) |

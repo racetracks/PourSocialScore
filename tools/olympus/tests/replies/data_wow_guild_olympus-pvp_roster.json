@@ -1,0 +1,36 @@
+{
+ "members": [
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/sooty-fte?namespace=profile-forever-us"
+    },
+    "name": "Sooty"
+   }
+  },
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/daddy-dps?namespace=profile-forever-us"
+    },
+    "name": "Daddy"
+   }
+  },
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/blackthorn-rose?namespace=profile-forever-us"
+    },
+    "name": "Blackthorn"
+   }
+  },
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/atr%C3%AAya-arroway?namespace=profile-forever-us"
+    },
+    "name": "Atr\u00eaya"
+   }
+  }
+ ]
+}

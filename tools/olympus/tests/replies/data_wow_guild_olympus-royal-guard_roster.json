@@ -1,0 +1,20 @@
+{
+ "members": [
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/lizer-forever?namespace=profile-forever-us"
+    },
+    "name": "Lizer"
+   }
+  },
+  {
+   "character": {
+    "key": {
+     "href": "https://us.api.blizzard.com/profile/wow/character/sticky-buddy?namespace=profile-forever-us"
+    },
+    "name": "Sticky"
+   }
+  }
+ ]
+}
