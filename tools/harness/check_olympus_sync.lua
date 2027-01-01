@@ -28,13 +28,13 @@ local function tick(rs, on) M.PSS_SetManagedRuleset("olympus", rs, on) end
 
 -- T0 rule off: nobody blocked, nothing loaded
 check(not blocked("Moonlight Shadows-AnyRealm"), 0, "Moonlight Shadows blocked with every rule off")
-check(not C_AddOns.IsAddOnLoaded("PourSocialScore_Communities_Olympus"), 0, "PourSocialScore_Communities_Olympus loaded with every rule off")
+check(not C_AddOns.IsAddOnLoaded("PourSocialScore_Communities"), 0, "PourSocialScore_Communities loaded with every rule off")
 -- T1 the rule on with only the PvE box: its members whatever realm chat shows, any case
 for _, rs in ipairs({ "PVP", "RP", "RPPVP", "HC" }) do tick(rs, false) end
 check(PourSocialScoreDB.olyRulesetsOff == "HC,PVP,RP,RPPVP", 1, "saved boxes " .. tostring(PourSocialScoreDB.olyRulesetsOff))
-check(not C_AddOns.IsAddOnLoaded("PourSocialScore_Communities_Olympus"), 1, "a box loaded the lists with the rule off")
+check(not C_AddOns.IsAddOnLoaded("PourSocialScore_Communities"), 1, "a box loaded the lists with the rule off")
 set("PSSG0001", true)
-check(C_AddOns.IsAddOnLoaded("PourSocialScore_Communities_Olympus"), 1, "PourSocialScore_Communities_Olympus not loaded")
+check(C_AddOns.IsAddOnLoaded("PourSocialScore_Communities"), 1, "PourSocialScore_Communities not loaded")
 for _, realm in ipairs({ "AnyRealm", "Camwowau1realm2pvp", "Camwowau1realm1pve" }) do
 	check(blocked("Moonlight Shadows-" .. realm), 1, "Moonlight Shadows-" .. realm .. " (in two guilds) not blocked")
 end

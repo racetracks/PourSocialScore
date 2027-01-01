@@ -2,10 +2,17 @@
 # harness's window checks, and validate_all.sh (upgrades, data, on demand,
 # growth; no real saves here) on every pull request and every push to main,
 # plus an informational window compare and, with a scratch token, the real saves (sharded).
+# workflow_dispatch: the Olympus sync starts it on its PR branch (a PR opened
+# with the workflow token starts no CI), passing the PR number.
 name: Rules
 
 on:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number of the branch (the Olympus sync passes its own)
+        required: false
   push:
     branches: [main]
 
@@ -21,7 +28,7 @@ jobs:
       - name: Check rules
         run: sh tools/check_rules.sh
         env:
-          PSS_PR: ${{ github.event.pull_request.number }}
+          PSS_PR: ${{ github.event.pull_request.number || inputs.pr }}
 
   harness:
     runs-on: ubuntu-latest

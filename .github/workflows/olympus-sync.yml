@@ -1,0 +1,167 @@
+# Olympus guild sync (plan O4, scratch
+# temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#44-the-action):
+# every Monday and by hand, reads every Olympus guild roster on Forever US
+# from the Blizzard API, stops on the safety guard, rebuilds the Asmongold
+# member list, runs the rules check and the harness, takes the next build and
+# opens a pull request from olympus-sync/<date> against main. No change in
+# the lists: no build, no PR. Tools and steps: tools/olympus/README.md#workflow.
+# A push of the build branch is a dry run on that branch: every step, no PR
+# (the data PR waits for PourSocialScore_Communities_Olympus to be retired on
+# main, 3.9.1.174; a manual run needs this file on main).
+name: Olympus sync
+
+on:
+  schedule:
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [claude/olympus-o4-sync]
+    paths: [.github/workflows/olympus-sync.yml]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: olympus-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      # PSS_SYNC_TOKEN (optional, contents and pull requests: write) lets the
+      # PR start CI by itself; without it the run starts rules.yml on the branch.
+      GH_TOKEN: ${{ secrets.PSS_SYNC_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
+          fetch-depth: 0
+          token: ${{ secrets.PSS_SYNC_TOKEN || github.token }}
+      - name: Install Lua 5.1
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1
+      - name: 1 Fetch the rosters
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+        run: |
+          if [ -z "$BLIZZARD_CLIENT_ID" ] || [ -z "$BLIZZARD_CLIENT_SECRET" ]; then echo "::error::BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET repo secrets are needed"; exit 1; fi
+          python3 tools/olympus/fetch.py
+      - name: 2 Safety guard (against the committed snapshot)
+        run: python3 tools/olympus/guard.py tools/olympus/snapshot.json
+      - name: 3 Build the member list
+        run: lua5.1 tools/PSS_BuildManaged.lua --json tools/olympus/snapshot.json
+      - name: Any change?
+        id: diff
+        run: |
+          if git diff --quiet -- PourSocialScore_Communities/PSS_Olympus_Members.lua PourSocialScore/PSS_Communities.lua; then
+            echo "::notice::The Asmongold lists did not change: no build, no PR"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Sizes
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          f=PourSocialScore_Communities/PSS_Olympus_Members.lua
+          file=$(wc -c < "$f")
+          kb=$(F="$f" lua5.1 -e 'collectgarbage("collect") local a = collectgarbage("count") local c = assert(loadfile(os.getenv("F"))) setfenv(c, { PourSocialScore_NS = {} }) c() collectgarbage("collect") print(string.format("%.2f", collectgarbage("count") - a))')
+          python3 -c 'import json; s = json.load(open("tools/olympus/snapshot.json")); n = len({m for g in s["guilds"] for m in g["members"]}); print("GUILDS=%d" % len(s["guilds"])); print("TOTALC={:,}".format(n)); print("RULESETS=" + json.dumps(s["rulesets"]))' >> "$GITHUB_ENV"
+          echo "FILE_BYTES=$file" >> "$GITHUB_ENV"
+          echo "RESIDENT_KB=$kb" >> "$GITHUB_ENV"
+          echo "members file $file bytes, resident $kb KB"
+      - name: 5 Next build (after every open PR's build)
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          hi=0
+          for pr in $(gh pr list --state open --json number,headRefName -q '.[] | select(.headRefName | startswith("olympus-sync/") | not) | .number'); do
+            git fetch -q origin "refs/pull/$pr/head" || continue
+            b=$(git show FETCH_HEAD:versions.json 2>/dev/null | grep -o '"version": *"[0-9]*\.[0-9]*\.[0-9]*\.[0-9]*"' | sed 's/.*\.\([0-9]*\)"$/\1/' | sort -n | tail -1)
+            if [ -n "$b" ] && [ "$b" -gt "$hi" ]; then hi=$b; fi
+          done
+          PSS_AFTER_BUILD=$hi sh tools/bump_version.sh build "Managed Communities: Asmongold lists updated, $TOTALC players"
+          ver=$(sed -n 's/^## Version: *//p' PourSocialScore/PourSocialScore.toc | tr -d '\r')
+          echo "VER=$ver" >> "$GITHUB_ENV"
+          python3 tools/olympus/record_build.py tools/olympus/snapshot.json "$FILE_BYTES" "$RESIDENT_KB" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          python3 tools/build_history.py archive "$ver, Olympus sync"
+      - name: Scratch for the service bus gate
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          SCRATCH_TOKEN: ${{ secrets.SCRATCH_TOKEN }}
+        run: |
+          rc=0
+          sh tools/ci_scratch.sh "$RUNNER_TEMP/scratch" || rc=$?
+          if [ "$rc" = 2 ]; then echo "::notice::No SCRATCH_TOKEN secret: the service bus gate is a SKIP here, which is not a pass"; exit 0; fi
+          [ "$rc" = 0 ] || exit 1
+          echo "PSS_SCRATCH=$RUNNER_TEMP/scratch" >> "$GITHUB_ENV"
+          echo "PSS_GATE_STRICT=1" >> "$GITHUB_ENV"
+      - name: 4 Rules check
+        if: steps.diff.outputs.changed == 'true'
+        # not strict: the PR number is recorded after the PR opens, and rules.yml checks it there
+        run: CI= sh tools/check_rules.sh
+      - name: 4 Secret values
+        if: steps.diff.outputs.changed == 'true'
+        run: lua5.1 tools/harness/run.lua . - - tools/harness/check_secrets.lua | tee /tmp/se.txt && grep -q "PASS secrets" /tmp/se.txt
+      - name: 4 Harness (upgrades, data, packed lists, Olympus)
+        if: steps.diff.outputs.changed == 'true'
+        run: PSS_SPARSE_AS="${{ vars.PSS_SPARSE_AS }}" sh tools/harness/validate_all.sh
+      - name: 4 No API secret in any output
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          S: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+        run: |
+          [ -n "$S" ] || exit 1
+          if git ls-files -mo --exclude-standard | xargs -r grep -lF -- "$S"; then echo "::error::the client secret is in an output file"; exit 1; fi
+      - name: Dry run result (push of the build branch, no PR)
+        if: steps.diff.outputs.changed == 'true' && github.event_name == 'push'
+        run: |
+          { echo "### Olympus sync dry run $VER (no PR)"; echo "$GUILDS guilds, $TOTALC players, members file $FILE_BYTES bytes, resident $RESIDENT_KB KB"; } >> "$GITHUB_STEP_SUMMARY"
+          echo "dry run $VER: $GUILDS guilds, $TOTALC players, members file $FILE_BYTES bytes, resident $RESIDENT_KB KB"
+      - name: Pull request from olympus-sync/<date>
+        if: steps.diff.outputs.changed == 'true' && github.event_name != 'push'
+        env:
+          PAT: ${{ secrets.PSS_SYNC_TOKEN }}
+        run: |
+          br="olympus-sync/$(date -u +%Y-%m-%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b "$br"
+          git add -A PourSocialScore* tools/olympus/snapshot.json history.txt versions.json docs/pss
+          git commit -q -m "$VER: Managed Communities: Asmongold lists updated, $TOTALC players" -m "Olympus sync run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          git push -q -f origin "$br"
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          cat > "$RUNNER_TEMP/body.md" <<EOF
+          Olympus sync ([workflow](https://github.com/$GITHUB_REPOSITORY/blob/main/.github/workflows/olympus-sync.yml), [run]($run)): build $VER.
+
+          | | |
+          | --- | --- |
+          | Guilds | $GUILDS |
+          | Players | $TOTALC |
+          | Per ruleset | \`$RULESETS\` |
+          | [PSS_Olympus_Members.lua](https://github.com/$GITHUB_REPOSITORY/blob/$br/PourSocialScore_Communities/PSS_Olympus_Members.lua) file size | $FILE_BYTES bytes (measured, \`wc -c\`) |
+          | Resident when loaded | $RESIDENT_KB KB (measured, \`loadfile\` plus \`collectgarbage("count")\`) |
+
+          Checks run in the sync before this PR: safety guard ([guard.py](https://github.com/$GITHUB_REPOSITORY/blob/main/tools/olympus/guard.py)), rules check, secret values, [validate_all.sh](https://github.com/$GITHUB_REPOSITORY/blob/main/tools/harness/validate_all.sh) (packed lists and the Olympus checks included), no API secret in any output.
+
+          In-game check (O5, Forever): Asmongold rule on with its ruleset boxes ticked, a listed name is filtered whatever realm suffix chat shows; rule off, PourSocialScore_Communities is not loaded (no other managed rule on); the retired AddOns\\PourSocialScore_Communities_Olympus folder is deleted.
+          EOF
+          num=$(gh pr list --head "$br" --state open --json number -q '.[0].number')
+          if [ -z "$num" ]; then
+            url=$(gh pr create --base main --head "$br" --title "$VER: Managed Communities: Asmongold lists updated, $TOTALC players" --body-file "$RUNNER_TEMP/body.md")
+            num=${url##*/}
+          else
+            gh pr edit "$num" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          sh tools/bump_version.sh pr "$num"
+          git add versions.json docs/pss
+          git commit -q -m "$VER: record PR $num"
+          git push -q origin "$br"
+          # a PR opened with the workflow token starts no CI by itself
+          if [ -z "$PAT" ]; then gh workflow run rules.yml --ref "$br" -f pr="$num" || echo "::warning::rules.yml could not be started on $br: push a commit to the branch or close and reopen the PR to run CI"; fi
+          for old in $(gh pr list --state open --json number,headRefName -q '.[] | select(.headRefName | startswith("olympus-sync/")) | .number'); do
+            [ "$old" = "$num" ] || gh pr close "$old" --comment "Superseded by #$num (a newer Olympus sync)."
+          done
+          { echo "### Olympus sync $VER"; echo "PR #$num, $TOTALC players, members file $FILE_BYTES bytes, resident $RESIDENT_KB KB"; } >> "$GITHUB_STEP_SUMMARY"

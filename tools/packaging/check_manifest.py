@@ -6,8 +6,7 @@ import re
 import sys
 
 CORE = ["PourSocialScore", "PourSocialScore_Libraries", "PourSocialScore_GUI",
-	"PourSocialScore_Options", "PourSocialScore_Logging", "PourSocialScore_Communities",
-	"PourSocialScore_Communities_Olympus"]	# 3.9.1.172, the author's OK 2027-01-01 (02_RULES P6)
+	"PourSocialScore_Options", "PourSocialScore_Logging", "PourSocialScore_Communities"]	# PourSocialScore_Communities_Olympus retired at 3.9.1.174 (the author, 2027-01-01; 02_RULES P6)
 HERE = os.path.dirname(os.path.abspath(__file__))
 SELF_MARK = {
 	"g1": "has a .toc and no entry", "g2": "has no ", "g3": "new addon folders start with PSS_",
