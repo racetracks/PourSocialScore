@@ -27,11 +27,12 @@ local function blocked(author)
 end
 local function bothLoaded(t)
 	check(loaded("PourSocialScore_Communities"), t, "PourSocialScore_Communities not loaded")
-	check(loaded("PourSocialScore_Communities_Olympus"), t, "PourSocialScore_Communities_Olympus not loaded")
+	-- the lists are in PourSocialScore_Communities since 3.9.1.174 (PourSocialScore_Communities_Olympus retired)
+	check(PourSocialScore_NS.MANAGED_DATA and PourSocialScore_NS.MANAGED_DATA.olympus, t, "the Olympus lists did not load with PourSocialScore_Communities")
 end
 local function noneLoaded(t)
 	check(not loaded("PourSocialScore_Communities"), t, "PourSocialScore_Communities loaded with all rules off")
-	check(not loaded("PourSocialScore_Communities_Olympus"), t, "PourSocialScore_Communities_Olympus loaded with all rules off")
+	check(not (PourSocialScore_NS.MANAGED_DATA and PourSocialScore_NS.MANAGED_DATA.olympus), t, "the Olympus lists loaded with all rules off")
 end
 
 if phase == "5" then

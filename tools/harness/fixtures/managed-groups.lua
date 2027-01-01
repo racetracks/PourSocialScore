@@ -8,7 +8,7 @@
 local addon = PourSocialScore_NS
 addon.MANAGED_DATA = addon.MANAGED_DATA or {}
 addon.MANAGED_DATA["olympus"] = {
-	key = "olympus", name = "Managed Communities - Asmongold", rule = "Managed Communities - Asmongold", filter = "ManagedCommunity=Asmongold", id = "PSSG0001", addon = "PourSocialScore_Communities_Olympus",
+	key = "olympus", name = "Managed Communities - Asmongold", rule = "Managed Communities - Asmongold", filter = "ManagedCommunity=Asmongold", id = "PSSG0001",
 	-- realms[n] = realm as displayed; a member "Name-n" is Name-realms[n]
 	realms = { "Realmtwo", "Realmone" },
 	-- guilds[n] = { name = guild, members = "Name-realm number\n..." } (the guild list)
@@ -35,7 +35,7 @@ addon.MANAGED_DATA["olympus"] = {
 	},
 }
 addon.MANAGED_DATA["fixture"] = {
-	key = "fixture", name = "Managed Communities - Fixture", rule = "Managed Communities - Fixture", filter = "ManagedCommunity=Fixture", id = "PSSG9001", addon = "PourSocialScore_Communities_Olympus",
+	key = "fixture", name = "Managed Communities - Fixture", rule = "Managed Communities - Fixture", filter = "ManagedCommunity=Fixture", id = "PSSG9001",
 	-- realms[n] = realm as displayed; a member "Name-n" is Name-realms[n]
 	realms = { "Realmone" },
 	-- guilds[n] = { name = guild, members = "Name-realm number\n..." } (the guild list)

@@ -174,7 +174,7 @@ local function load(name)
 	for _, file in ipairs(a.files) do
 		local path = a.dir .. "/" .. file
 		-- PSS_MANAGED_DATA=<file>: load that member list in place of the
-		-- shipped one (it ships OLYMPUS with no members; the checks of the
+		-- shipped one (PourSocialScore_Communities; the checks of the
 		-- member logic use tools/harness/fixtures/). PSS_MANAGED_MANIFEST=<file>:
 		-- the same for the core's group descriptor.
 		if file == "PSS_Olympus_Members.lua" and os.getenv("PSS_MANAGED_DATA") then path = os.getenv("PSS_MANAGED_DATA") end

@@ -31,7 +31,7 @@ def main(argv):
 	g = len(snap["guilds"])
 	day = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
 	what = "the Asmongold lists (Managed Communities) now hold %s players from %d Olympus guilds on Forever, read from the Blizzard API on %s" % (n, g, day)
-	sizes = "`PourSocialScore_Communities_Olympus/PSS_Olympus_Members.lua` %s bytes, %s KB resident when loaded (measured)" % ("{:,}".format(nb), kb)
+	sizes = "`PourSocialScore_Communities/PSS_Olympus_Members.lua` %s bytes, %s KB resident when loaded (measured)" % ("{:,}".format(nb), kb)
 	sub("history.txt", "- What changed, in plain words.", "- " + what[0].upper() + what[1:] + ".")
 	sub("docs/pss/06_STATUS_AND_NEXT.md", "what changed, in one line;", "Olympus sync: %s;" % what)
 	h = "docs/pss/14_BUILD_HISTORY.md"
