@@ -102,7 +102,8 @@ jobs:
           echo "PSS_GATE_STRICT=1" >> "$GITHUB_ENV"
       - name: 4 Rules check
         if: steps.diff.outputs.changed == 'true'
-        run: sh tools/check_rules.sh
+        # not strict: the PR number is recorded after the PR opens, and rules.yml checks it there
+        run: CI= sh tools/check_rules.sh
       - name: 4 Secret values
         if: steps.diff.outputs.changed == 'true'
         run: lua5.1 tools/harness/run.lua . - - tools/harness/check_secrets.lua | tee /tmp/se.txt && grep -q "PASS secrets" /tmp/se.txt
