@@ -49,7 +49,7 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 
 ### 3.9.1.173 - Olympus sync O4: weekly workflow
 
-- Branch: `claude/olympus-o4-sync`; PR: none yet.
+- Branch: `claude/olympus-o4-sync`; [PR #298](https://github.com/racetracks/PourSocialScore/pull/298).
 - What changed and why: plan O4 (scratch `temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#44-the-action`). New `.github/workflows/olympus-sync.yml`: Mondays and by hand, fetch, guard, build, sizes, next build, checks, PR from `olympus-sync/<date>`; no change, no PR (steps: `tools/olympus/README.md#workflow`). `tools/olympus/record_build.py` fills the sync build's history, 06 and 14 stubs; `tools/build_history.py archive` moves the oldest 14 entries out past 30,000 bytes; `tools/versions.py` `next` honours `PSS_AFTER_BUILD` (a sync build skips open PRs' builds); `rules.yml` gains `workflow_dispatch` with a `pr` input (a PR opened with the workflow token starts no CI). No addon code change.
 - Docs updated: `tools/olympus/README.md#workflow`, 06, this entry; scratch plan stage table (O4 row).
 - Tests run: rules check passed; `validate_all.sh` with the real saves from scratch and the scratch gate: 2,639 PASS, 6 FAIL, 0 SKIP (the 6 are `jrn` `jrnoffbytes` on five pre-3.5 real saves, the same 5 on `origin/main`); `tui_compare.sh`: window identical to `origin/main` (169 steps); the sync pipeline offline on the recorded replies (fetch, guard, build, sizes, `bump_version.sh` with `PSS_AFTER_BUILD`, `record_build.py`, `build_history.py archive`, rules check).
