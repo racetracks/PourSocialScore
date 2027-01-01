@@ -26,7 +26,7 @@ API (namespace `profile-forever-us`, host `us.api.blizzard.com`): `GET /data/wow
 | [tests/](tests) | recorded replies, test seeds, expected snapshot and members file |
 | [PSS_BuildManaged.lua:434-566](../PSS_BuildManaged.lua#L434) | `--json`: JSON reader and snapshot to writer guilds |
 
-Rulesets: id 1 PvP to PVP, realm `Camwowau1realm2pvp`; id 2 Normal to PVE, realm `Camwowau1realm1pve`. Any other id is skipped with a NOTE (2026-12-31: `olympus-royal-guard`, id 15 "Roleplay PvP", 114 members; its realm is not known).
+Rulesets: id 1 PvP to PVP, realm `Camwowau1realm2pvp`; id 2 Normal to PVE, realm `Camwowau1realm1pve`. This table in `seeds.json` is the source of the realms (the author, 2027-01-01; the game hides realm names). Any other id is skipped with a NOTE (2026-12-31: `olympus-royal-guard`, id 15 "Roleplay PvP", 114 members; its realm is not known).
 
 ## Member key
 - Roster member `name` "Demon", key `/profile/wow/character/demon-speeding`: stored "Demon Speeding" (the surname from the slug, first letter upper case), [in_game_name](fetch.py#L132).
