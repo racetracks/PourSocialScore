@@ -31,7 +31,7 @@ Rulesets: id 1 PvP to PVP, realm `Camwowau1realm2pvp`; id 2 Normal to PVE, realm
 ## Member key
 - Roster member `name` "Demon", key `/profile/wow/character/demon-speeding`: stored "Demon Speeding" (the surname from the slug, first letter upper case), [in_game_name](fetch.py#L132).
 - The builder adds the guild's realm: "Demon Speeding-Camwowau1realm1pve"; its index key is `PSS_CanonPlayer`'s, "demon speeding-camwowau1realm1pve" (plus the game's lower case for non-ASCII capitals).
-- Evidence (live run of 2026-12-31, 21,688 members): 176 roster names are in the author's Forever saves, every one as `first last-camwowau1realm1pve` and every one in a Normal (PvE) guild. No PvP roster name is in the saves; PvP uses the saves' only PvP realm `camwowau1realm2pvp` (in-game check).
+- Evidence (live run of 2026-12-31, 21,688 members): 176 roster names are in the author's Forever saves, every one as `first last-camwowau1realm1pve` and every one in a Normal (PvE) guild. No PvP roster name is in the saves; the PvP realm `Camwowau1realm2pvp` is confirmed in game (the author, 2027-01-01: `/dump GetNormalizedRealmName()` on the Forever PvP character).
 - A surname's inner capitals are lost (the slug is lower case): only the displayed name differs, never the match.
 
 ## Tests
