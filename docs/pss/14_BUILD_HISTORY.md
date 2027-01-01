@@ -48,6 +48,19 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 ## Builds
 <!-- builds: newest first; tools/build_history.py roll writes here -->
 
+### 3.9.1.175 - Managed Communities: Asmongold lists updated, 21,806 players
+
+- Branch: `main`; PR: none yet.
+- What changed and why: the Asmongold lists (Managed Communities) now hold 21,806 players from 53 Olympus guilds on Forever, read from the Blizzard API on 2027-01-01; per ruleset `{"PVE": 20659, "PVP": 1034, "RPPVP": 113}`; `PourSocialScore_Communities/PSS_Olympus_Members.lua` 896,308 bytes, 920.62 KB resident when loaded (measured). Made by the Olympus sync ([run](https://github.com/racetracks/PourSocialScore/actions/runs/53117144760)).
+- Docs updated: none (generated data; `tools/olympus/snapshot.json` is the guard's last snapshot from this build).
+- Tests run: in the sync run: `guard.py`, `tools/check_rules.sh`, `check_secrets.lua`, `validate_all.sh` (packed lists and Olympus checks), no API secret in any output; then `rules.yml` on the PR.
+- Not shown by the simulation: real chat from listed players on Forever.
+- In-game checks: O5 on Forever (rule on: a listed name is filtered whatever realm suffix chat shows; rule off: the member addon is not loaded).
+
+### 3.9.1.174 (from 06 Now)
+
+**3.9.1.174, Managed Communities: the Asmongold lists are back in PourSocialScore_Communities; PourSocialScore_Communities_Olympus retired (branch `claude/olympus-o4-sync`, PR #298):** member lists and logic in `PourSocialScore_Communities` again, folder retired (the author, 2027-01-01), so the sync's data PR fills `PourSocialScore_Communities/PSS_Olympus_Members.lua`; with 3.9.1.173 (weekly workflow) in the same PR; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
+
 ### 3.9.1.174 - Managed Communities: the Asmongold lists are back in PourSocialScore_Communities; PourSocialScore_Communities_Olympus retired
 
 - Branch: `claude/olympus-o4-sync`; [PR #298](https://github.com/racetracks/PourSocialScore/pull/298).
