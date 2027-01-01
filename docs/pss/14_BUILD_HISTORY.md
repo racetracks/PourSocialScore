@@ -48,6 +48,19 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 ## Builds
 <!-- builds: newest first; tools/build_history.py roll writes here -->
 
+### 3.9.1.177 - Forever: names are no longer listed with your character's surname as their realm
+
+- Branch: `claude/forever-surname-realm`; [PR #301](https://github.com/racetracks/PourSocialScore/pull/301).
+- What changed and why: the author, 2027-01-01, screenshots on Forever (character "Woke News"): every name added shows "-News" (Players list, Olympus members). Cause: `M.PSS_ReadIdentity` (`PourSocialScore/PSS_Globals.lua`) falls back to `select(2, UnitFullName("player"))` when the realm APIs give ""; on a client with surnames that value is the character's surname, which then became `V.serverName` and was added by `M.addServer` to every realm-less name. Fix: the fallback is used only when `UnitName("player")` gives no second value (a realm client). Entries already stored as "First Last-<surname>" do not block a sender shown without that realm (probe on the harness); their repair is a save change, asked of the author.
+- Docs updated: 06, this entry, `history.txt`.
+- Tests run: new `check_surname_realm.lua` (in `check_rules.sh`; stub `PSS_SURNAME`) fails 5 checks on `origin/main` and passes; rules check passed; `validate_all.sh` with real saves: 2,583 PASS, 102 FAIL, all the known ones of `origin/main` since 3.9.1.175 (`check_managed_real` and `check_names` on old saves, fixed by the next Olympus build; `jrn` `jrnoffbytes`).
+- Not shown by the simulation: how the Forever client writes a chat author's realm for another player.
+- In-game checks: on Forever, on a character with a surname: `/pss add <First Last>` lists it without "-<your surname>"; the Guilds tab shows Olympus members without it; `/dump PourSocialScore_NS.V.serverName` prints nil (or a real realm).
+
+### 3.9.1.176 (from 06 Now)
+
+**3.9.1.176, Managed Communities: Asmongold lists updated, 21,821 players (branch `main`, PR #300):** Olympus sync: the Asmongold lists (Managed Communities) now hold 21,821 players from 53 Olympus guilds on Forever, read from the Blizzard API on 2027-01-01; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
+
 ### 3.9.1.176 - Managed Communities: Asmongold lists updated, 21,821 players
 
 - Branch: `main`; [PR #300](https://github.com/racetracks/PourSocialScore/pull/300).
@@ -96,20 +109,8 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 - Not shown by the simulation: the live API run and the PR steps run only on GitHub (the first live run: the push of this branch).
 - In-game checks: none for this build (no player change); the data build's checks CHK-00277 and CHK-00278 (O5) are in its PR.
 
-### 3.9.1.172 (from 06 Now)
-
-**3.9.1.172, Managed Communities: the Asmongold member addon is now PourSocialScore_Communities_Olympus (branch `claude/olympus-o3-tooling`, PR #297):** folder renamed from `PSS_Communities_Olympus` (the author's OK, rule P6 updated); TestKit string `tools/testkit/fixtures/3.9.1.172.txt`; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
-
-### 3.9.1.172 - Managed Communities: the Asmongold member addon is now PourSocialScore_Communities_Olympus
-
-- Branch: `claude/olympus-o3-tooling`; [PR #297](https://github.com/racetracks/PourSocialScore/pull/297) (after PR #296, 3.9.1.171).
-- What changed and why: the author, 2027-01-01, asked for the folder name `PourSocialScore_Communities_Olympus` and OK'd the rule change: folder and TOCs renamed (`git mv`); the name replaced in the descriptor `PourSocialScore/PSS_Communities.lua`, `PourSocialScore/PSS_GuildIgnoreList.lua`, the builder, the harness checks and fixtures, `tools/toc/manifest.txt`, `tools/packaging/addons.json`, `readme.txt`; `tools/packaging/check_manifest.py` lists it with the frozen names (02 P6); `tools/bump_version.sh` covers it through `PourSocialScore*` (no `PSS_Communities_*` line). The addon manager counts the folder as PSS's own (`isPSS`, `PourSocialScore_Libraries/PSS_AddonsQuery.lua:169`): addon profiles leave it out, like the other `PourSocialScore*` folders; `tools/harness/check_addons.lua` expects one addon fewer (14 to 13, 7 to 6). No save change: no save names the folder. An earlier test build's `PSS_Communities_Olympus` folder stays unused until deleted by hand.
-- Docs updated: `docs/pss/02_RULES.md` (P6), `docs/pss/01_HANDOVER.md`, `docs/pss/06_STATUS_AND_NEXT.md`, `docs/pss/07_HARNESS.md`, `tools/olympus/README.md`, `readme.txt`, this entry.
-- Tests run: rules check, `tools/olympus/test_olympus.sh`, `addons_phases.sh`, full validation with the real saves; TestKit string `tools/testkit/fixtures/3.9.1.172.txt` (run `3.9.1.172-1`).
-- Not shown by the simulation: the client's AddOns list and on-demand load of the renamed folder.
-- In-game checks: CHK-00275 and CHK-00276 (TestKit string).
-
 ## Older history
+- 3.9.1.172 to 3.9.1.172: [`reference/14_build-history-3.9.1.172-to-3.9.1.172.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.1.172-to-3.9.1.172.md)
 - 3.9.1.170 to 3.9.1.171: [`reference/14_build-history-3.9.1.170-to-3.9.1.171.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.1.170-to-3.9.1.171.md)
 - 3.9.1.168 to 3.9.1.169: [`reference/14_build-history-3.9.1.168-to-3.9.1.169.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.1.168-to-3.9.1.169.md)
 - 3.9.1.165 to 3.9.1.167: [`reference/14_build-history-3.9.1.165-to-3.9.1.167.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.1.165-to-3.9.1.167.md)
@@ -131,6 +132,7 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 ## Changelog
 | Date | Reference | Change |
 | --- | --- | --- |
+| 2027-01-01 | 3.9.1.177, branch claude/forever-surname-realm | entries 3.9.1.172 to 3.9.1.172 moved word for word to `reference/14_build-history-3.9.1.172-to-3.9.1.172.md` (size cap) |
 | 2027-01-01 | 3.9.1.174, branch claude/olympus-o4-sync | entries 3.9.1.170 to 3.9.1.171 moved word for word to `reference/14_build-history-3.9.1.170-to-3.9.1.171.md` (size cap) |
 | 2027-01-01 | 3.9.1.173, branch claude/olympus-o4-sync | entries 3.9.1.168 to 3.9.1.169 moved word for word to `reference/14_build-history-3.9.1.168-to-3.9.1.169.md` (size cap) |
 | 2026-12-31 | 3.9.1.169, branch claude/olympus-o3-tooling | entries 3.9.0.161 to 3.9.0.163 moved word for word to `reference/14_build-history-3.9.0.161-to-3.9.0.163.md` (size cap) |

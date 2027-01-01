@@ -1,6 +1,10 @@
 POUR SOCIAL SCORE - VERSION HISTORY
 (newest first)
 
+=> 3.9.1.177 - Forever: names are no longer listed with your character's surname as their realm
+
+- Forever: players and guild members you add (and shipped Asmongold members as shown) no longer get your character's surname added as if it were their realm ("Big Wetsock-News" on a character called Woke News). Names listed that way before this build keep it until a later repair.
+
 => 3.9.1.176 - Managed Communities: Asmongold lists updated, 21,821 players
 
 - The Asmongold lists (Managed Communities) now hold 21,821 players from 53 Olympus guilds on Forever, read from the Blizzard API on 2027-01-01.
