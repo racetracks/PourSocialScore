@@ -26,7 +26,7 @@ function P.Attach()
 				local _, lines = gsub(packed, "\n", "\n")
 				n = lines + 1
 			end
-			guilds[gi] = { name = list.name, n = n, sub = list.sub }
+			guilds[gi] = { name = list.name, n = n, rs = list.rs }
 		end
 		grp.guilds = guilds
 	end
@@ -238,6 +238,51 @@ function P.PruneMarks(force)
 	return n
 end
 
+-- The player's own guild rules (not shipped) checked against the shipped
+-- lists (3.9.1.171, O2b): a saved member whose name is on a shipped list
+-- (realm ignored for an anyRealm group) is dropped when the shipped list
+-- blocks them now (that guild's rule and ruleset box are on and they have
+-- not left it) and they hold nothing of the player's own (no note, no
+-- W I G P C choice or exception, no opts, no counts or history:
+-- G.memberPlain). An own rule this leaves with no member and nothing of the
+-- player's own (G.guildPlain) is removed. Counts are never touched. Runs
+-- once per session, when the lists load; returns that run's members dropped
+-- and rules removed.
+local cleaned, cleanedRules
+function P.CleanOwn()
+	if cleaned then return cleaned, cleanedRules end
+	local gd = PourSocialScoreDB and PourSocialScoreDB.guildData
+	if not P.Loaded() or type(gd) ~= "table" then return 0, 0 end
+	cleaned, cleanedRules = 0, 0
+	local emptied = {}
+	for key, g in pairs(gd) do
+		if type(g) == "table" and not g.managed and type(g.members) == "table" then
+			local drop = {}
+			for k, mm in pairs(g.members) do
+				local ck = G.memberPlain(mm) and G.memberCanon(mm, k)
+				local gkey = ck and P.ShippedOf(ck)
+				local sg = gkey and gkey ~= key and gd[gkey]
+				if sg and M.PSS_GuildRuleActive(sg) and not G.isGone(sg, ck) then drop[#drop + 1] = k end
+			end
+			for _, k in ipairs(drop) do g.members[k] = nil end
+			cleaned = cleaned + #drop
+			if #drop > 0 and next(g.members) == nil then emptied[#emptied + 1] = key end
+		end
+	end
+	table.sort(emptied)
+	for _, key in ipairs(emptied) do
+		if G.guildPlain(gd[key]) then
+			gd[key] = nil
+			cleanedRules = cleanedRules + 1
+		end
+	end
+	if cleaned > 0 then
+		G.bumpMemberCount()
+		if M.PSS_MarkGuildIndexDirty then M.PSS_MarkGuildIndexDirty() end
+	end
+	return cleaned, cleanedRules
+end
+
 -- member count of a managed guild whose lists are loaded
 function P.Count(g, gkey)
 	local m = G.guildLevel()
@@ -265,7 +310,7 @@ function P.EnsureRules()
 		local g = G.ensureGuild(m.guildName[gkey])
 		if g then
 			g.managed = groupKey
-			G.setSub(g, m.subOf[gkey])
+			G.setRuleset(g, m.rsOf[gkey])
 			g.ruleOrigin = g.ruleOrigin or "managed"
 			-- marks are created when needed (tombstone); empty ones are not saved
 			if type(g.managedGone) ~= "table" or next(g.managedGone) == nil then g.managedGone = nil end

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # Olympus sync safety stop (build O3, plan decision 8): an API outage or a
 # partial reply must never wipe the lists. Compares a new snapshot with the
-# last one and stops when the total drops by more than 30% or a sub-rule that
-# had members falls to 0. With no last snapshot, an empty new one stops.
+# last one and stops when the total drops by more than 30% or a ruleset box
+# (3.9.1.171) that had members falls to 0. With no last snapshot, an empty new one stops.
 #
 #   python3 tools/olympus/guard.py <new snapshot> [<last snapshot>]
 #
@@ -12,14 +12,14 @@
 import json, subprocess, sys
 
 MAX_DROP = 0.30
-SUBS = ("NA-PVP-Alliance", "NA-PVE-Alliance", "NA-PVP-Horde", "NA-PVE-Horde")
+RULESETS = ("PVP", "PVE", "RP", "RPPVP", "HC")
 
 
 def counts(snap):
-	subs = {}
+	per = {}
 	for g in snap.get("guilds", []):
-		subs[g.get("sub")] = subs.get(g.get("sub"), 0) + len(g.get("members", []))
-	return sum(subs.values()), subs
+		per[g.get("rs")] = per.get(g.get("rs"), 0) + len(g.get("members", []))
+	return sum(per.values()), per
 
 
 def last_snapshot():
@@ -40,7 +40,7 @@ def check(new, old):
 	otot, osubs = counts(old)
 	if otot > 0 and total < otot * (1 - MAX_DROP):
 		stops.append("total %d is %.0f%% below the last %d (limit %d%%)" % (total, 100.0 * (otot - total) / otot, otot, MAX_DROP * 100))
-	for s in SUBS:
+	for s in RULESETS:
 		if osubs.get(s, 0) > 0 and subs.get(s, 0) == 0:
 			stops.append("%s fell from %d to 0" % (s, osubs[s]))
 	return total, subs, stops

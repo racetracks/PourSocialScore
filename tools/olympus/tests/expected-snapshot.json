@@ -1,13 +1,12 @@
 {
-	"v": 1,
+	"v": 2,
 	"region": "us",
 	"namespace": "profile-forever-us",
 	"total": 18,
-	"subs": {
-		"NA-PVE-Alliance": 7,
-		"NA-PVE-Horde": 3,
-		"NA-PVP-Alliance": 6,
-		"NA-PVP-Horde": 2
+	"rulesets": {
+		"PVE": 10,
+		"PVP": 6,
+		"RPPVP": 2
 	},
 	"guilds": [
 		{
@@ -15,7 +14,7 @@
 			"slug": "dark-olympus",
 			"ruleset": 2,
 			"faction": "HORDE",
-			"sub": "NA-PVE-Horde",
+			"rs": "PVE",
 			"member_count": 3,
 			"members": [
 				"Ozzy Rebourne",
@@ -28,7 +27,7 @@
 			"slug": "olympus-i",
 			"ruleset": 2,
 			"faction": "ALLIANCE",
-			"sub": "NA-PVE-Alliance",
+			"rs": "PVE",
 			"member_count": 4,
 			"members": [
 				"Moonlight Shadows",
@@ -42,7 +41,7 @@
 			"slug": "olympus-ii",
 			"ruleset": 2,
 			"faction": "ALLIANCE",
-			"sub": "NA-PVE-Alliance",
+			"rs": "PVE",
 			"member_count": 3,
 			"members": [
 				"Cursed Infinity",
@@ -55,7 +54,7 @@
 			"slug": "olympus-pvp",
 			"ruleset": 1,
 			"faction": "ALLIANCE",
-			"sub": "NA-PVP-Alliance",
+			"rs": "PVP",
 			"member_count": 4,
 			"members": [
 				"Atr\u00eaya Arroway",
@@ -69,7 +68,7 @@
 			"slug": "olympus-royal-guard",
 			"ruleset": 15,
 			"faction": "ALLIANCE",
-			"sub": "NA-PVP-Alliance",
+			"rs": "RPPVP",
 			"member_count": 2,
 			"members": [
 				"Lizer Forever",
@@ -81,7 +80,7 @@
 			"slug": "olympus-xxl",
 			"ruleset": 1,
 			"faction": "HORDE",
-			"sub": "NA-PVP-Horde",
+			"rs": "PVP",
 			"member_count": 2,
 			"members": [
 				"Sivam Moorthy",

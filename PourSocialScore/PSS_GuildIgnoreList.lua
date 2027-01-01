@@ -457,14 +457,13 @@ local function ruleUnusable(g)
 	return u[g] == true
 end
 
--- shipped guild rule -> the sub-rule that switches it (not saved)
-local subOfRule = setmetatable({}, { __mode = "k" })
+-- shipped guild rule -> its ruleset, whose box switches it (not saved)
+local rsOfRule = setmetatable({}, { __mode = "k" })
 
 local function guildRuleActive(g)
 	if type(g) ~= "table" or not g.enabled or ruleUnusable(g) then return false end
 	if g.managed then
-		if subOfRule[g] then return M.PSS_ManagedSubActive ~= nil and M.PSS_ManagedSubActive(g.managed, subOfRule[g]) end
-		return M.PSS_ManagedGroupActive ~= nil and M.PSS_ManagedGroupActive(g.managed)
+		return M.PSS_ManagedRulesetActive ~= nil and M.PSS_ManagedRulesetActive(g.managed, rsOfRule[g])
 	end
 	return true
 end
@@ -747,8 +746,9 @@ M.PSS_MergeMemberBlockData = mergeBlockData
 --
 -- The shipped lists are read-only groups of guilds ("Olympus")
 -- with their members. Each group has a built-in rule on the Chat Filters tab
--- (ManagedCommunity=<Name>) that switches the whole group on or off, sub-rules
--- that each switch part of its guilds, and a collapsible entry on the Guild Ignore List.
+-- (ManagedCommunity=<Name>) that switches the whole group on or off, ruleset
+-- boxes that each switch the guilds of one ruleset (3.9.1.171), and a
+-- collapsible entry on the Guild Ignore List.
 --
 -- Only the DELTA is saved in PourSocialScoreDB:
 --   * the guild rule records themselves (settings, W I G P C, Scan Fields)
@@ -789,7 +789,7 @@ local ensureManagedData			-- loads the community part and member lists (below)
 local function buildManaged()
 	if managed then return managed end
 	local data = addon.MANAGED_DATA
-	managed = { groupOf = {}, subOf = {}, guildName = {}, groups = {}, count = {}, gkeys = {}, data = data }
+	managed = { groupOf = {}, rsOf = {}, guildName = {}, groups = {}, count = {}, gkeys = {}, data = data }
 	for _, grp in ipairs(MANAGED.groups or {}) do
 		managed.groups[grp.key] = grp
 		local gkeys = {}
@@ -799,7 +799,7 @@ local function buildManaged()
 			if gkey then
 				managed.groupOf[gkey] = grp.key
 				managed.guildName[gkey] = entry.name
-				managed.subOf[gkey] = entry.sub
+				managed.rsOf[gkey] = entry.rs
 				managed.count[gkey] = tonumber(entry.n) or 0
 			end
 		end
@@ -809,7 +809,7 @@ local function buildManaged()
 end
 G.guildLevel = buildManaged
 G.ensureGuild = ensureGuild
-G.setSub = function(g, subKey) subOfRule[g] = subKey end
+G.setRuleset = function(g, rs) rsOfRule[g] = rs end
 
 -- Wrappers: call the community part when it is there, else answer "not loaded".
 local function shippedOf(ck)
@@ -955,6 +955,7 @@ ensureManagedData = function()
 	if ok then
 		part().PruneMarks()
 		part().EnsureRules()
+		if part().CleanOwn then part().CleanOwn() end
 	end
 	return ok
 end
@@ -1028,12 +1029,45 @@ function M.PSS_RetireManagedGuilds()
 	return part().Retire()
 end
 
+-- Upgrade step 16 (3.9.1.171): the player's own guild rules lose the saved
+-- members the shipped lists now give (the community part, P.CleanOwn; it also
+-- runs each time the lists load). Only while a group's rule is on: with
+-- every rule off nothing loads and nothing changes. Returns members dropped,
+-- own rules removed.
+function M.PSS_CleanOwnManaged()
+	local on = false
+	for key in pairs(buildManaged().groups) do
+		if M.PSS_ManagedGroupActive and M.PSS_ManagedGroupActive(key) then on = true break end
+	end
+	if not on or not M.PSS_On("filtering") or not ensureManagedData() then return 0, 0 end
+	return part().CleanOwn()
+end
+
 -- Stored members of one guild rule are capped (core uplift S3; Dan's code
 -- review decision 6): over the cap, the oldest members that hold nothing of
 -- the player's own (no note, no W I G P C choice, no counts, no history) go.
 -- A member with any of those is never dropped, so a rule can stay over the
 -- cap. Returns how many went.
 M.PSS_MEMBER_CAP = 1500
+-- a stored member that holds nothing of the player's own (the cap above,
+-- and the own-rule cleanup of the community part, 3.9.1.171)
+local function memberPlain(m)
+	return type(m) == "table" and not managedDirty(m) and not hasLegacyBlockData(m)
+		and m.excludedGroup ~= true and m.excludedGuildInvite ~= true and m.excludedWhispers ~= true and m.excludedChat ~= true
+end
+G.memberPlain = memberPlain
+
+-- a guild rule of the player's own that holds nothing but its name and
+-- members: every field at its default, none this version does not know
+local PLAIN_GUILD = { name = true, members = true, ruleOrigin = true, enabled = true, declineGuild = true, declineGroup = true, partyRaid = true }
+function G.guildPlain(g)
+	if type(g) ~= "table" or g.managed then return false end
+	for k, v in pairs(g) do
+		if not PLAIN_GUILD[k] or ((k == "enabled" or k == "declineGuild" or k == "declineGroup" or k == "partyRaid") and v ~= true) then return false end
+	end
+	return true
+end
+
 local function capMembers(g)
 	local members = type(g) == "table" and g.members
 	if type(members) ~= "table" then return 0 end
@@ -1042,8 +1076,7 @@ local function capMembers(g)
 	if n <= M.PSS_MEMBER_CAP then return 0 end
 	local plain = {}
 	for k, m in pairs(members) do
-		if type(m) == "table" and not managedDirty(m) and not hasLegacyBlockData(m)
-			and m.excludedGroup ~= true and m.excludedGuildInvite ~= true and m.excludedWhispers ~= true and m.excludedChat ~= true then
+		if memberPlain(m) then
 			plain[#plain + 1] = { k = k, t = parseTimeString(m.whenBlocked) or 0 }
 		end
 	end

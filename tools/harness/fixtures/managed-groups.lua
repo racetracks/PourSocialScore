@@ -13,11 +13,11 @@ addon.MANAGED_DATA["olympus"] = {
 	realms = { "Realmtwo", "Realmone" },
 	-- guilds[n] = { name = guild, members = "Name-realm number\n..." } (the guild list)
 	guilds = {
-		{ name = "Hoelympus", sub = "NA-PVE-Alliance", members = "Ddd-1" },
-		{ name = "Olympus", sub = "NA-PVP-Alliance", members = "Aaa-2\nBbb-2" },
-		{ name = "Olympus Horde", sub = "NA-PVP-Horde", members = "Ccc-2" },
+		{ name = "Hoelympus", rs = "PVE", members = "Ddd-1" },
+		{ name = "Olympus", rs = "PVP", members = "Aaa-2\nBbb-2" },
+		{ name = "Olympus Horde", rs = "RPPVP", members = "Ccc-2" },
 		{ name = "Olympus Old", members = "Fff-2" },
-		{ name = "Olympus Pve", sub = "NA-PVE-Horde", members = "Eee-1" },
+		{ name = "Olympus Pve", rs = "RP", members = "Eee-1" },
 	},
 	-- buckets[realm key][first two bytes of the name key] =
 	--   "\n<name key>=<guild number * 65536 + position>..." (key = PSS_CanonPlayer)

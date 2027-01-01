@@ -94,7 +94,8 @@ filterDefActive[#filterDefActive + 1] = false
 filterDefID[#filterDefID + 1]		= "PSS0017"
 
 -- Default GUILD rules ("ManagedCommunity=<Name>"), one per group in
--- PSS_Communities.lua, each followed by its sub-rules. They are read-only built-ins like the text
+-- PSS_Communities.lua (3.9.1.171: one rule; its ruleset boxes choose which
+-- guilds it covers). They are read-only built-ins like the text
 -- filters above, start off, and switch the whole group of guilds (shown as a
 -- collapsible entry on the Guild Ignore List) on or off. The text engine
 -- below never evaluates them; the guild block source does.
@@ -103,12 +104,6 @@ for _, grp in ipairs((addon.MANAGED and addon.MANAGED.groups) or {}) do
 	filterDefFilter[#filterDefFilter + 1] = grp.filter
 	filterDefActive[#filterDefActive + 1] = false
 	filterDefID[#filterDefID + 1]			= grp.id
-	for _, s in ipairs(grp.subs or {}) do
-		filterDefDesc[#filterDefDesc + 1]		= s.rule
-		filterDefFilter[#filterDefFilter + 1] = s.filter
-		filterDefActive[#filterDefActive + 1] = false
-		filterDefID[#filterDefID + 1]			= s.id
-	end
 end
 
 -- built-in texts of earlier versions: a saved one is not the player's edit
@@ -293,13 +288,10 @@ end
 
 local ruleIndexCache = {}
 local groupIds = {}		-- group key -> its filter id (P4, N28: not a walk per line)
-local subIds = {}		-- group key -> sub key -> its filter id
-local ruleOf = {}		-- filter id -> { group key, sub key or nil }
+local ruleOf = {}		-- filter id -> group key
+local groupOfKey = {}	-- group key -> its descriptor
 for _, grp in ipairs((addon.MANAGED and addon.MANAGED.groups) or {}) do
-	groupIds[grp.key], subIds[grp.key], ruleOf[grp.id] = grp.id, {}, { grp.key }
-	for _, s in ipairs(grp.subs or {}) do
-		subIds[grp.key][s.key], ruleOf[s.id] = s.id, { grp.key, s.key }
-	end
+	groupIds[grp.key], ruleOf[grp.id], groupOfKey[grp.key] = grp.id, grp.key, grp
 end
 
 local function ruleFilterIndex(id)
@@ -315,12 +307,8 @@ end
 local function groupFilterIndex(groupKey) return ruleFilterIndex(groupIds[groupKey]) end
 M.PSS_ManagedGroupFilterIndex = groupFilterIndex
 
--- the managed rule a filter id belongs to: group key, sub key (nil for the parent)
-function M.PSS_ManagedRuleOf(id)
-	local r = ruleOf[id]
-	if not r then return nil end
-	return r[1], r[2]
-end
+-- the managed group a filter id belongs to (nil for any other filter)
+function M.PSS_ManagedRuleOf(id) return ruleOf[id] end
 
 -- Is the Chat Filters rule of a managed guild group switched on?
 function M.PSS_ManagedGroupActive(groupKey)
@@ -328,10 +316,48 @@ function M.PSS_ManagedGroupActive(groupKey)
 	return i ~= nil and PourSocialScoreDB.filterActive[i] == true
 end
 
-function M.PSS_ManagedSubActive(groupKey, subKey)
-	local ids = subIds[groupKey]
-	local i = ids and ruleFilterIndex(ids[subKey])
-	return i ~= nil and PourSocialScoreDB.filterActive[i] == true
+-- Ruleset boxes (3.9.1.171, O2b): a group with rulesets (its descriptor's
+-- rulesets, opt) saves the keys of the boxes that are NOT ticked as one
+-- string under its opt key ("PVE,RP"); nil is every box ticked (the
+-- default, not saved). A key this version does not know is kept. The set is
+-- read again only when the string changes (the guild rule check runs per line).
+local offFor, offSet = {}, {}		-- group key -> the string read, its set of keys
+local function rulesetsOff(grp)
+	local s = PourSocialScoreDB and PourSocialScoreDB[grp.opt]
+	if type(s) ~= "string" then s = nil end
+	if offSet[grp.key] and offFor[grp.key] == s then return offSet[grp.key] end
+	local set = {}
+	for k in (s or ""):gmatch("[^,]+") do set[k] = true end
+	offFor[grp.key], offSet[grp.key] = s, set
+	return set
+end
+
+-- Is a ruleset box of the group ticked? (false for a group without rulesets)
+function M.PSS_ManagedRulesetTicked(groupKey, rs)
+	local grp = groupOfKey[groupKey]
+	if not (grp and grp.opt and rs) then return false end
+	return not rulesetsOff(grp)[rs]
+end
+
+-- Does a shipped guild of ruleset rs block? Its group's rule is on and, when
+-- the group has rulesets, the guild's box is ticked (a guild with no ruleset
+-- follows the rule alone).
+function M.PSS_ManagedRulesetActive(groupKey, rs)
+	if not M.PSS_ManagedGroupActive(groupKey) then return false end
+	if rs == nil or not (groupOfKey[groupKey] and groupOfKey[groupKey].opt) then return true end
+	return M.PSS_ManagedRulesetTicked(groupKey, rs)
+end
+
+-- The group's boxes in order: { key, label, ticked, none } (none: no guild
+-- can be in it yet, drawn greyed). nil for a group without rulesets.
+function M.PSS_ManagedRulesets(groupKey)
+	local grp = groupOfKey[groupKey]
+	if not (grp and grp.opt and grp.rulesets) then return nil end
+	local off, out = rulesetsOff(grp), {}
+	for i, r in ipairs(grp.rulesets) do
+		out[i] = { key = r.key, label = r.label, ticked = not off[r.key], none = r.none == true }
+	end
+	return out
 end
 
 local function managedRulesChanged(on)
@@ -341,27 +367,26 @@ local function managedRulesChanged(on)
 	M.Events.Fire("FILTERS_CHANGED")
 end
 
--- the parent and every sub-rule of the group
+-- Ticks or clears one ruleset box (a setter: the window calls it). Only the
+-- cleared boxes are saved; unknown keys in the saved string stay.
+function M.PSS_SetManagedRuleset(groupKey, rs, on)
+	local grp = groupOfKey[groupKey]
+	if not (grp and grp.opt and type(rs) == "string" and rs ~= "" and not rs:find(",", 1, true)) then return false end
+	local db = PourSocialScoreDB
+	local keep = {}
+	for k in pairs(rulesetsOff(grp)) do
+		if k ~= rs then keep[#keep + 1] = k end
+	end
+	if not on then keep[#keep + 1] = rs end
+	table.sort(keep)
+	db[grp.opt] = #keep > 0 and table.concat(keep, ",") or nil
+	managedRulesChanged(on and M.PSS_ManagedGroupActive(groupKey))
+	return true
+end
+
 function M.PSS_SetManagedGroupActive(groupKey, on)
 	local i = groupFilterIndex(groupKey)
 	if i then PourSocialScoreDB.filterActive[i] = on == true end
-	for _, id in pairs(subIds[groupKey] or {}) do
-		local n = ruleFilterIndex(id)
-		if n then PourSocialScoreDB.filterActive[n] = on == true end
-	end
-	managedRulesChanged(on)
-end
-
--- one sub-rule (already set): the parent is on while any sub-rule is
-local function subRuleChanged(groupKey, on)
-	local i = groupFilterIndex(groupKey)
-	if i then
-		local any = false
-		for key in pairs(subIds[groupKey]) do
-			if M.PSS_ManagedSubActive(groupKey, key) then any = true break end
-		end
-		PourSocialScoreDB.filterActive[i] = any
-	end
 	managedRulesChanged(on)
 end
 
@@ -604,16 +629,12 @@ end
 function M.PSS_SetFilterActive(index, active)
 	local db = PourSocialScoreDB
 	if not (db and db.filterActive and db.filterList[index]) then return end
-	local groupKey, subKey = M.PSS_ManagedRuleOf(db.filterID[index])
-	if groupKey and not subKey then
+	local groupKey = M.PSS_ManagedRuleOf(db.filterID[index])
+	if groupKey then
 		M.PSS_SetManagedGroupActive(groupKey, active and true or false)
 		return
 	end
 	db.filterActive[index] = active == true
-	if subKey then
-		subRuleChanged(groupKey, active and true or false)
-		return
-	end
 	-- a guild rule switches its guilds (shipped and found in game) with it
 	if M.PSS_IsGuildRuleText(db.filterList[index]) then
 		if active and M.PSS_LoadActiveManagedData then M.PSS_LoadActiveManagedData() end

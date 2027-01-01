@@ -2,9 +2,9 @@
 # Olympus sync offline tests (build O3): no network. From the repo root:
 #   sh tools/olympus/test_olympus.sh
 # 1 fetch.py --replay on the recorded replies (tests/replies) = tests/expected-snapshot.json
-# 2 guard.py: pass, a drop over 30%, a sub-rule at 0, an empty first run
+# 2 guard.py: pass, a drop over 30%, a ruleset at 0, an empty first run
 # 3 PSS_BuildManaged.lua --json = tests/expected-members.lua, and the
-#   descriptor = PourSocialScore/PSS_Communities.lua (the O2 layout)
+#   descriptor = PourSocialScore/PSS_Communities.lua (one rule, ruleset boxes)
 # 4 the built file, plus the realm-matched fixture group, in the harness
 #   (Forever): check_olympus_sync.lua
 # Prints PASS olympus tools or FAIL lines; exit 1 on a failure.
@@ -32,12 +32,12 @@ for g in drop["guilds"]:
 	g["members"] = g["members"][:1]
 json.dump(drop, open(w + "/drop.json", "w"))
 zero = json.loads(json.dumps(s))
-zero["guilds"] = [g for g in zero["guilds"] if g["sub"] != "NA-PVP-Horde"]
+zero["guilds"] = [g for g in zero["guilds"] if g["rs"] != "RPPVP"]
 json.dump(zero, open(w + "/zero.json", "w"))
 json.dump(dict(s, guilds=[]), open(w + "/empty.json", "w"))
 PY
 python3 "$here/guard.py" "$work/drop.json" "$work/snap.json" > "$work/g.txt"; [ $? -eq 3 ] && grep -q "below the last" "$work/g.txt" || no "2 guard passed a drop over 30%"
-python3 "$here/guard.py" "$work/zero.json" "$work/snap.json" > "$work/g.txt"; [ $? -eq 3 ] && grep -q "NA-PVP-Horde fell from 2 to 0" "$work/g.txt" || no "2 guard passed a sub-rule at 0"
+python3 "$here/guard.py" "$work/zero.json" "$work/snap.json" > "$work/g.txt"; [ $? -eq 3 ] && grep -q "RPPVP fell from 2 to 0" "$work/g.txt" || no "2 guard passed a ruleset at 0"
 python3 "$here/guard.py" "$work/empty.json" /dev/null > /dev/null 2>&1; [ $? -eq 1 ] || no "2 guard read an unreadable last snapshot"
 cd "$here/../.." || exit 1
 python3 - "$work" <<'PY'
@@ -54,8 +54,10 @@ lua5.1 tools/PSS_BuildManaged.lua --json "$work/snap.json" "$work/members.lua" "
 cmp -s "$work/members.lua" "$t/expected-members.lua" || no "3 members file differs from tests/expected-members.lua"
 cmp -s "$work/manifest.lua" PourSocialScore/PSS_Communities.lua || no "3 descriptor differs from PourSocialScore/PSS_Communities.lua"
 grep -q "1 duplicates dropped" "$work/build.txt" || no "3 the member in two guilds was not dropped once"
-printf '{"v": 1, "guilds": [{"name": "X", "sub": "NA-PVP-Alliance", "realm": "R", "members": ["A-B"]}]}' > "$work/bad.json"
+printf '{"v": 2, "guilds": [{"name": "X", "rs": "PVP", "members": ["A-B"]}]}' > "$work/bad.json"
 lua5.1 tools/PSS_BuildManaged.lua --json "$work/bad.json" "$work/b1.lua" "$work/b2.lua" 2> /dev/null && no "3 builder took a member with a realm"
+printf '{"v": 2, "guilds": [{"name": "X", "rs": "HC", "members": ["A B"]}]}' > "$work/bad.json"
+lua5.1 tools/PSS_BuildManaged.lua --json "$work/bad.json" "$work/b1.lua" "$work/b2.lua" 2> /dev/null && no "3 builder took a guild in a ruleset with no API ruleset (HC)"
 
 # the built Olympus group (anyRealm) plus the realm-matched fixture group
 { cat "$work/members.lua"; sed -n '/^addon.MANAGED_DATA\["fixture"\]/,$p' tools/harness/fixtures/managed-groups.lua; } > "$work/both.lua"

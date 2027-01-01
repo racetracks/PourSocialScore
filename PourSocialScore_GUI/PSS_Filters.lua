@@ -4,7 +4,8 @@
 -- The filters (built-ins first, search, sortable columns) and, for the
 -- selected one, a pane with three pages: Summary (counts and the period
 -- pie), Event History, and View/Edit Rule (On, description, filter text,
--- Save / Copy / Remove / Reset Count, Test, link converter). Built-ins are
+-- Save / Copy / Remove / Reset Count, Test, link converter, and for a
+-- managed guild rule its ruleset boxes, 3.9.1.171). Built-ins are
 -- read only (On only); a guild rule's blocks are counted on the Guild
 -- Ignore List, so it has View/Edit Rule only. With nothing selected the
 -- pane shows every filter's totals. Libraries (PSS_FilterView.lua) works
@@ -236,6 +237,24 @@ local function BuildPane(parent)
 	link:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 	ns.TipOn(link, link, "Click here, then shift-click a link in chat (or paste one and press Enter): it turns into the filter [tag], selected to copy. Shift-clicking a link while the filter box is being edited puts the [tag] there directly.")
 	pane.linkBox = link
+	y = y - 28
+
+	-- Rulesets: [x] PvP [x] PvE [x] RP [x] RP-PvP [ ] Hardcore, shown only for a
+	-- managed guild rule with ruleset boxes (3.9.1.171); the boxes are laid
+	-- out by their labels when the pane is drawn
+	local rs = CreateFrame("Frame", nil, rule)
+	rs:SetPoint("TOPLEFT", rule, "TOPLEFT", 0, y)
+	rs:SetPoint("RIGHT", rule, "RIGHT", 0, 0)
+	rs:SetHeight(66)
+	rs:Hide()
+	ns.NewLabel(rs, "Rulesets", 12, -3)
+	rs.note = ns.NewText(rs, 11)
+	rs.note:SetPoint("TOPLEFT", rs, "TOPLEFT", 12, -44)
+	rs.note:SetPoint("RIGHT", rs, "RIGHT", -10, 0)
+	rs.note:SetJustifyH("LEFT")
+	rs.note:SetAlpha(0.6)
+	rs.boxes = {}
+	pane.rulesets = rs
 
 	pane.counts = ns.NewText(dp.summary, 11)
 	pane.counts:SetPoint("TOPLEFT", dp.summary, "TOPLEFT", 10, -6)
@@ -281,6 +300,48 @@ local function HookLinks()
 	end
 end
 
+-- The ruleset boxes of the selected rule (nil list: the row hides). A box
+-- is made the first time a rule needs it and reused after.
+local function RulesetBox(n)
+	local rs = pane.rulesets
+	local c = rs.boxes[n]
+	if c then return c end
+	c = ns.NewCheck(rs)
+	c.label = ns.NewText(rs, 12)
+	c.label:SetPoint("LEFT", c, "RIGHT", 0, 0)
+	c:SetScript("OnClick", function(self)
+		if sel and self.rsKey then M.PSS_FilterSetRuleset(sel, self.rsKey, self:GetChecked() and true or false) end
+	end)
+	c:SetScript("OnEnter", function(self) if self.tip then ns.Tip(self, self.tip) end end)
+	c:SetScript("OnLeave", ns.HideTip)
+	rs.boxes[n] = c
+	return c
+end
+
+local function ShowRulesets(list, note)
+	local rs = pane.rulesets
+	rs:SetShown(list ~= nil)
+	local x = 8
+	for n, r in ipairs(list or {}) do
+		local c = RulesetBox(n)
+		c.rsKey, c.tip = r.key, r.tip
+		c:ClearAllPoints()
+		c:SetPoint("TOPLEFT", rs, "TOPLEFT", x, -18)
+		c.label:SetText(r.label)
+		c:SetChecked(r.ticked)
+		c:SetEnabled(not r.none)
+		c.label:SetAlpha(r.none and 0.5 or 1)
+		c:Show()
+		c.label:Show()
+		x = x + 32 + #r.label * 7
+	end
+	for n = #(list or {}) + 1, #rs.boxes do
+		rs.boxes[n]:Hide()
+		rs.boxes[n].label:Hide()
+	end
+	rs.note:SetText(note or "")
+end
+
 -- Redraw the pane for the selected filter (none: the totals). fresh:
 -- another filter was selected (its texts are loaded again, the test cleared).
 function ns.ShowFilterDetail(fresh)
@@ -313,6 +374,7 @@ function ns.ShowFilterDetail(fresh)
 	pane.removeButton:SetEnabled(not r.builtin)
 	pane.copyButton:SetEnabled(not r.guildRule)
 	pane.resetCount:SetEnabled(not r.guildRule)
+	ShowRulesets(M.PSS_FilterRulesets(r.index))
 	-- a guild rule's blocks are counted on its guilds: only its settings here
 	pane.pages:Limit(r.guildRule and { rule = true } or nil)
 	if r.guildRule then

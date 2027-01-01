@@ -98,9 +98,12 @@ Guild Ignore List
   PSS_Communities_Olympus, loaded with PourSocialScore_Communities only when
   a group's rule is on or you work with its guilds), e.g.
   "Managed Communities - Asmongold". Each group has a guild rule of the same name on the Chat Filters tab
-  (ManagedCommunity=Asmongold) that switches the whole group on or off, with
-  four sub-rules under it (NA PvP and PvE, Alliance and Horde) - off by
-  default, like every built-in filter - and a collapsible entry on the Guild
+  (ManagedCommunity=Asmongold) that switches the whole group on or off - off
+  by default, like every built-in filter. Its View/Edit Rule page has one box
+  per ruleset (PvP, PvE, RP, RP-PvP, Hardcore; both factions; all ticked by
+  default; Hardcore greyed until Forever has that ruleset): a cleared box lets
+  that ruleset's guilds through. Names match on any realm. It also has a
+  collapsible entry on the Guild
   Ignore List with its guilds. The group's guild rules appear when the lists
   first load. Shipped guilds can't be removed; their W I G P C exclusions
   and Scan Fields work like any guild. From 3.9.1.165 the one shipped guild

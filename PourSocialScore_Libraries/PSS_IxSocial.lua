@@ -129,7 +129,7 @@ M.PSS_IxDeclare({
 	fields = { { "owner", "d", "f:<filter id>" }, { "id", "n", "the filter id (never reused)" }, { "text", "s", "the filter" },
 		{ "tag", "s", "its description" }, { "on", "b", "switched on" }, { "builtin", "b", "a built-in filter" } },
 	dicts = { owner = "owner" }, pushdown = { "owner" },
-	schemaKeys = { "rules.filterList", "rules.filterDesc", "rules.filterActive", "rules.filterID", "rules.builtinRules", "rules.nextFilterId" },
+	schemaKeys = { "rules.filterList", "rules.filterDesc", "rules.filterActive", "rules.filterID", "rules.builtinRules", "rules.nextFilterId", "rules.olyRulesetsOff" },
 	doc = "the chat filters",
 	scan = function(pd, emit)
 		local r, n, row = {}, 0, {}

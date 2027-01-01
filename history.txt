@@ -1,6 +1,13 @@
 POUR SOCIAL SCORE - VERSION HISTORY
 (newest first)
 
+=> 3.9.1.171 - Managed Communities: one Asmongold rule with ruleset boxes
+
+- Managed Communities: the Asmongold list is one rule in Chat Filters again, "Managed Communities - Asmongold", in place of the rule and its four sub-rules.
+- Its View/Edit Rule page has a box for each ruleset: PvP, PvE, RP, RP-PvP and Hardcore. Each box covers both factions; all are ticked by default. Hardcore is greyed until Forever has a Hardcore ruleset.
+- Your choice carries over: the rule stays on if it or any sub-rule was on, and the PvP or PvE box is cleared if you had only the other kind of sub-rule on.
+- People you had saved in your own guild rules who are now on the Asmongold list (and blocked by it) are taken out of your saved data, unless you gave them a note, an exception or block history. A guild rule of your own left empty that way is removed. Counters do not change. The upgrade report says how many.
+
 => 3.9.1.170 - Managed Communities: Asmongold members match by name alone on Forever
 
 - Managed Communities: the Asmongold lists (filled by the Olympus sync in a later build) now match a player by name alone, whatever realm the chat line shows. Forever hides realm names and its names are unique in each region. Other community lists still match name and realm.

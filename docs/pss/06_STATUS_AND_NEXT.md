@@ -1,21 +1,22 @@
-# Status and next step (release 3.9.0.163, build 3.9.1.168)
+# Status and next step (release 3.9.0.163, build 3.9.1.171)
 
 Purpose: current status and next step of PSS · owner coordinator · status current, updated every PR · related docs/pss/14_BUILD_HISTORY.md, docs/pss/01_HANDOVER.md
 
 Kept short and current: every PR updates it (baseline 02 E10). The addon as it works is in `01_HANDOVER.md`; the last plan, closed at 3.4.1.53, is `10_CORE_UPLIFT.md`. What each build changed and why: `docs/pss/14_BUILD_HISTORY.md` (written at every build, not loaded at start). Earlier builds: `history.txt`, `versions.json` and the build records on scratch (`16_02_Build_Ledger.md` (`scratch:documents/features/addon-helper/16_Registries/16_02_Build_Ledger.md`)). History: `reference/06_status-history-3.6.0.69-to-3.8.0.118.md`, `reference/06_status-history-to-3.4.1.30.md` and `reference/combined-3.4.1.52/`.
 
 ## Now
-- **3.9.1.170, Managed Communities: Asmongold members match by name alone on Forever (branch `claude/olympus-o3-tooling`, PR #295, with 3.9.1.169):** the Asmongold group is matched by name alone (`anyRealm`), no realm logic in the Olympus sync; ruleset 15 Roleplay PvP maps to PVP; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
+- **3.9.1.171, Managed Communities: one Asmongold rule with ruleset boxes (branch `claude/olympus-o2b-single-rule`, PR #296):** Olympus sync O2b: one Chat Filters rule with a box per ruleset (PvP, PvE, RP, RP-PvP, Hardcore greyed), upgrade step 16 (sub-rules merged, own guild rules cleaned of members the shipped list gives); the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
 - **CI fix in PR #292 (from PR #293, the author's OK, 2026-12-31):** the real-save cache follows scratch again and the real-save checks follow the author's newer saves; the text-search gate is 7 ms (`docs/pss/07_HARNESS.md#changelog`).
 - **Harness fix, no build (from PR #267, merged into PR #269):** `tools/harness/build_saves.sh` puts a client folder's later saves under their client again (`docs/pss/07_HARNESS.md#changelog`); issue #268 (old saves fail real-saves) stays open.
 - **Last code build: 3.8.0.118, Spyglass phase A with its fixes 3.8.0.117 and 3.8.0.118 (PR #238, merged; the author's re-test passed 2026-10-18).** What each build did: the status history (`docs/pss/reference/06_status-history-3.6.0.69-to-3.8.0.118.md`), `history.txt` and `versions.json`.
 - **Next: the search speed fix is merged as 3.8.0.153 (PR #277; its CI text-search gate on `tbc/3.8.0.143` stays red, a follow-up build only if the author asks); the paused Spyglass builds follow, Journal after; the Forever re-run build goes first after 2026-11-04.** Plan: [spyglass-journal plan](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/10/22/14-41-37-Thu-stoic-gates-r93b6b/projects/spyglass-journal/specs/plan.md#3-build-plan).
 - **Planned, not built: quoted wildcards match like Splunk** (`owner="f:*"` returns 0 rows today; quotes make `*` literal; same on 3.8.0.134). The author, 2026-10-22: make it match Splunk, plan it in the next session; a quoted value without `*` still matches exactly.
-- Next for managed communities: Olympus sync O4 (the weekly `olympus-sync.yml` and its first data PR) from the plan (scratch `temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#5-build-plan`); tools in `tools/olympus/README.md`; builds B and C of the pack `managed-communities` are replaced by 3.9.1.165 (the author, 2026-12-31: keep Olympus, empty). Then the combined Journal and Warehouse removal (scratch `.next/NEXT.md` of 2026-12-23), once the author answers its decisions.
+- Next for managed communities: Olympus sync O4 (the weekly `olympus-sync.yml` and its first data PR; snapshot `v` 2 from 3.9.1.171) from the plan (scratch `temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#5-build-plan`); tools in `tools/olympus/README.md`; builds B and C of the pack `managed-communities` are replaced by 3.9.1.165 (the author, 2026-12-31: keep Olympus, empty). Then the combined Journal and Warehouse removal (scratch `.next/NEXT.md` of 2026-12-23), once the author answers its decisions.
 - The macros are drip-fed from umbrella issue #159 (one build per ask, the next free build).
 
 ## Waiting on the author
-- 3.9.1.169 and 3.9.1.170: review and merge PR #295 (the 3.9.1.169 card on ruleset 15 is superseded: it maps to PVP).
+- 3.9.1.171: the in-game checks in PR #296, then review and merge it.
+- 3.9.1.169 and 3.9.1.170: PR #295 merged (the author, 2027-01-01).
 - 3.9.1.168: PR #294 merged (the author, 2026-12-31).
 - 3.9.1.165 to 3.9.1.167: the in-game checks in PR #292, then review and merge it.
 - 3.9.0.163: PR #291 merged (the full release).

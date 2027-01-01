@@ -15,12 +15,12 @@ addon.MANAGED_DATA["olympus"] = {
 	realms = {},
 	-- guilds[n] = { name = guild, members = "First Last\n..." } (the guild list)
 	guilds = {
-		{ name = "DARK OLYMPUS", sub = "NA-PVE-Horde", members = "Ozzy Rebourne\nSoard Sol\n\195\144uckbank Forever" },
-		{ name = "OLYMPUS I", sub = "NA-PVE-Alliance", members = "Moonlight Shadows\nR\195\182ach K\195\175ng\nSavvy Dad\nSmite Memaybe" },
-		{ name = "OLYMPUS II", sub = "NA-PVE-Alliance", members = "Cursed Infinity\nSvolder Risto" },
-		{ name = "OLYMPUS PVP", sub = "NA-PVP-Alliance", members = "Atr\195\170ya Arroway\nBlackthorn Rose\nDaddy Dps\nSooty Fte" },
-		{ name = "Olympus royal guard", sub = "NA-PVP-Alliance", members = "Lizer Forever\nSticky Buddy" },
-		{ name = "Olympus XXL", sub = "NA-PVP-Horde", members = "Sivam Moorthy\nWarr Bo" },
+		{ name = "DARK OLYMPUS", rs = "PVE", members = "Ozzy Rebourne\nSoard Sol\n\195\144uckbank Forever" },
+		{ name = "OLYMPUS I", rs = "PVE", members = "Moonlight Shadows\nR\195\182ach K\195\175ng\nSavvy Dad\nSmite Memaybe" },
+		{ name = "OLYMPUS II", rs = "PVE", members = "Cursed Infinity\nSvolder Risto" },
+		{ name = "OLYMPUS PVP", rs = "PVP", members = "Atr\195\170ya Arroway\nBlackthorn Rose\nDaddy Dps\nSooty Fte" },
+		{ name = "Olympus royal guard", rs = "RPPVP", members = "Lizer Forever\nSticky Buddy" },
+		{ name = "Olympus XXL", rs = "PVP", members = "Sivam Moorthy\nWarr Bo" },
 	},
 	-- buckets[first two bytes of the name key] =
 	--   "\n<name key>=<guild number * 65536 + position>..." (key = PSS_CanonPlayer's name part)

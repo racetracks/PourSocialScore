@@ -12,21 +12,21 @@ Purpose: how the Asmongold lists are built from the Blizzard API · owner coordi
 | Step | Command | Writes | Stops on |
 | --- | --- | --- | --- |
 | 1 fetch | `python3 tools/olympus/fetch.py` (needs `BLIZZARD_CLIENT_ID`, `BLIZZARD_CLIENT_SECRET`) | `tools/olympus/snapshot.json` | API failure: exit 2, nothing written |
-| 2 guard | `python3 tools/olympus/guard.py tools/olympus/snapshot.json [last]` | nothing | total down over 30%, or a sub-rule that had members at 0: exit 3 (plan decision 8) |
-| 3 build | `lua5.1 tools/PSS_BuildManaged.lua --json tools/olympus/snapshot.json` | `PSS_Communities_Olympus/PSS_Olympus_Members.lua`, `PourSocialScore/PSS_Communities.lua` (O2 layout, unchanged) | a member with a realm, an unknown sub-rule |
+| 2 guard | `python3 tools/olympus/guard.py tools/olympus/snapshot.json [last]` | nothing | total down over 30%, or a ruleset that had members at 0: exit 3 (plan decision 8) |
+| 3 build | `lua5.1 tools/PSS_BuildManaged.lua --json tools/olympus/snapshot.json` | `PSS_Communities_Olympus/PSS_Olympus_Members.lua`, `PourSocialScore/PSS_Communities.lua` (one rule, ruleset boxes; unchanged by a sync) | a member with a realm, a snapshot `v` other than 2, a ruleset not in the builder's `rulesets` or marked `none` (HC) |
 
 API (namespace `profile-forever-us`, host `us.api.blizzard.com`): `GET /data/wow/guild/{slug}` (name, faction, ruleset, member_count) and `.../roster` (members). Forever has no realms and no guild search: every seed name is tried as a slug. Pacing: 50 calls a second, at most 30,000 an hour, 5 tries with backoff on 429, 5xx and network errors ([fetch.py:44-104](fetch.py#L44)).
 
 ## Files
 | File | Holds |
 | --- | --- |
-| [fetch.py](fetch.py) | live, `--record DIR` (trimmed replies, [trim](fetch.py#L119)) and `--replay DIR` sources; guild filter ([wanted](fetch.py#L153)); sub-rule ([ruleset_of](fetch.py#L147), [fetch](fetch.py#L158)) |
+| [fetch.py](fetch.py) | live, `--record DIR` (trimmed replies, [trim](fetch.py#L120)) and `--replay DIR` sources; guild filter ([wanted](fetch.py#L154)); ruleset box ([ruleset_of](fetch.py#L148), [fetch](fetch.py#L159)) |
 | [guard.py](guard.py) | the safety stop ([check](guard.py#L33)); last snapshot from git `HEAD` by default |
-| [seeds.json](seeds.json) | `names` (119 known names plus OLYMPUS I to C), `match` and `aliases` (plan decision 3), `rulesets` (id: sub-rule class) |
+| [seeds.json](seeds.json) | `names` (119 known names plus OLYMPUS I to C), `match` and `aliases` (plan decision 3), `rulesets` (id: ruleset box key `rs`) |
 | [tests/](tests) | recorded replies, test seeds, expected snapshot and members file |
-| [PSS_BuildManaged.lua:434-566](../PSS_BuildManaged.lua#L434) | `--json`: JSON reader and snapshot to writer guilds |
+| [PSS_BuildManaged.lua:467-594](../PSS_BuildManaged.lua#L467) | `--json`: JSON reader and snapshot to writer guilds |
 
-Rulesets: id 1 PvP and id 15 Roleplay PvP to PVP; id 2 Normal to PVE. Any other id is skipped with a NOTE. No realms anywhere: the author, 2027-01-01, "we can't determine the realm. there are several dozen realms. don't build any logic around realm names".
+Rulesets (3.9.1.171, one box each, both factions; snapshot `v` 2, each guild's `rs`): id 1 PvP to PVP, id 2 Normal to PVE, id 3 Roleplay to RP, id 15 Roleplay PvP to RPPVP. Forever lists no Hardcore ruleset (API ruleset index, `dynamic-forever-us`, 2027-01-01, [run 53081992716](https://github.com/racetracks/PourSocialScore/actions/runs/53081992716)): the builder's HC box is `none` (greyed in game) until `seeds.json` maps an id to HC. Any other id is skipped with a NOTE. No realms anywhere: the author, 2027-01-01, "we can't determine the realm. there are several dozen realms. don't build any logic around realm names".
 
 ## Member key
 - Roster member `name` "Demon", key `/profile/wow/character/demon-speeding`: stored "Demon Speeding" (the surname from the slug, first letter upper case), [in_game_name](fetch.py#L132). No realm is stored.
