@@ -1,0 +1,97 @@
+{
+ "build": "3.9.1.172",
+ "run": 1,
+ "kitMin": 1,
+ "title": "3.9.1.172 checks (PR #295)",
+ "flavours": [
+  "forever"
+ ],
+ "checks": [
+  {
+   "key": "CHK-00275",
+   "link": "https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/documents/reference-framework/16_Registries/REGISTRY.md#chk-00275",
+   "title": "Asmongold member addon renamed: installed, not loaded with the rule off",
+   "client": "forever",
+   "look": "any",
+   "do": "Delete any old AddOns\\PSS_Communities_Olympus folder, then log in with the Asmongold rule off in Chat Filters.",
+   "expect": "The kit reads PourSocialScore_Communities_Olympus 3.9.1.172, not loaded; no Lua error.",
+   "steps": [
+    {
+     "n": 1,
+     "text": "The renamed addon is installed at 3.9.1.172",
+     "op": {
+      "op": "api",
+      "fn": "C_AddOns.GetAddOnMetadata",
+      "args": [
+       "PourSocialScore_Communities_Olympus",
+       "Version"
+      ],
+      "cmp": "eq",
+      "want": "3.9.1.172"
+     }
+    },
+    {
+     "n": 2,
+     "text": "Not loaded with the rule off",
+     "op": {
+      "op": "api",
+      "fn": "C_AddOns.IsAddOnLoaded",
+      "args": [
+       "PourSocialScore_Communities_Olympus"
+      ],
+      "cmp": "eq",
+      "want": false
+     }
+    },
+    {
+     "n": 3,
+     "text": "No Lua error at login, no old PSS_Communities_Olympus folder",
+     "op": {
+      "op": "manual",
+      "prompt": "No Lua error at login, and AddOns\\PSS_Communities_Olympus is gone?"
+     }
+    }
+   ]
+  },
+  {
+   "key": "CHK-00276",
+   "link": "https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/documents/reference-framework/16_Registries/REGISTRY.md#chk-00276",
+   "title": "Asmongold member addon loads when the Asmongold rule is turned on",
+   "client": "forever",
+   "look": "any",
+   "do": "In Chat Filters, turn on Managed Communities - Asmongold.",
+   "expect": "The kit reads the addon loaded; no Lua error; the Guilds tab lists OLYMPUS (no members yet).",
+   "steps": [
+    {
+     "n": 1,
+     "text": "Turn on the Asmongold rule",
+     "op": {
+      "op": "manual",
+      "prompt": "Turn on Managed Communities - Asmongold in Chat Filters. Done?"
+     }
+    },
+    {
+     "n": 2,
+     "text": "The addon is loaded",
+     "op": {
+      "op": "api",
+      "fn": "C_AddOns.IsAddOnLoaded",
+      "args": [
+       "PourSocialScore_Communities_Olympus"
+      ],
+      "cmp": "eq",
+      "want": true
+     }
+    },
+    {
+     "n": 3,
+     "text": "No Lua error; the Guilds tab lists OLYMPUS",
+     "op": {
+      "op": "manual",
+      "prompt": "No Lua error, and the Guilds tab lists OLYMPUS (no members yet)?"
+     }
+    }
+   ]
+  }
+ ]
+}

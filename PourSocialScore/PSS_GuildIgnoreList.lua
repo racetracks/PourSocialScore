@@ -767,7 +767,7 @@ M.PSS_MergeMemberBlockData = mergeBlockData
 -- 3.9.0.165: PSS_Communities.lua in the core holds only the group
 -- descriptors (each group's rule). The guild names and counts, the member
 -- lists and their index are in the group's on-demand member addon
--- (PSS_Communities_Olympus; addon.MANAGED_DATA; the guilds are added to the
+-- (PourSocialScore_Communities_Olympus; addon.MANAGED_DATA; the guilds are added to the
 -- descriptors by the community part's Attach, so until then the guild-level
 -- table below knows no guild),
 -- loaded when a group's rule is on (login or ticked) or when you work with

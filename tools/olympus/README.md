@@ -13,7 +13,7 @@ Purpose: how the Asmongold lists are built from the Blizzard API · owner coordi
 | --- | --- | --- | --- |
 | 1 fetch | `python3 tools/olympus/fetch.py` (needs `BLIZZARD_CLIENT_ID`, `BLIZZARD_CLIENT_SECRET`) | `tools/olympus/snapshot.json` | API failure: exit 2, nothing written |
 | 2 guard | `python3 tools/olympus/guard.py tools/olympus/snapshot.json [last]` | nothing | total down over 30%, or a ruleset that had members at 0: exit 3 (plan decision 8) |
-| 3 build | `lua5.1 tools/PSS_BuildManaged.lua --json tools/olympus/snapshot.json` | `PSS_Communities_Olympus/PSS_Olympus_Members.lua`, `PourSocialScore/PSS_Communities.lua` (one rule, ruleset boxes; unchanged by a sync) | a member with a realm, a snapshot `v` other than 2, a ruleset not in the builder's `rulesets` or marked `none` (HC) |
+| 3 build | `lua5.1 tools/PSS_BuildManaged.lua --json tools/olympus/snapshot.json` | `PourSocialScore_Communities_Olympus/PSS_Olympus_Members.lua`, `PourSocialScore/PSS_Communities.lua` (one rule, ruleset boxes; unchanged by a sync) | a member with a realm, a snapshot `v` other than 2, a ruleset not in the builder's `rulesets` or marked `none` (HC) |
 
 API (namespace `profile-forever-us`, host `us.api.blizzard.com`): `GET /data/wow/guild/{slug}` (name, faction, ruleset, member_count) and `.../roster` (members). Forever has no realms and no guild search: every seed name is tried as a slug. Pacing: 50 calls a second, at most 30,000 an hour, 5 tries with backoff on 429, 5xx and network errors ([fetch.py:44-104](fetch.py#L44)).
 

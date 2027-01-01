@@ -8,7 +8,7 @@
 local addonName, addon = ...
 addon.MANAGED = addon.MANAGED or { groups = {} }
 addon.MANAGED.groups[#addon.MANAGED.groups + 1] = {
-	key = "olympus", name = "Managed Communities - Asmongold", rule = "Managed Communities - Asmongold", filter = "ManagedCommunity=Asmongold", id = "PSSG0001", addon = "PSS_Communities_Olympus",
+	key = "olympus", name = "Managed Communities - Asmongold", rule = "Managed Communities - Asmongold", filter = "ManagedCommunity=Asmongold", id = "PSSG0001", addon = "PourSocialScore_Communities_Olympus",
 	-- ruleset boxes; olyRulesetsOff saves the keys of the cleared ones (none: drawn greyed)
 	opt = "olyRulesetsOff",
 	rulesets = {
@@ -20,5 +20,5 @@ addon.MANAGED.groups[#addon.MANAGED.groups + 1] = {
 	},
 }
 addon.MANAGED.groups[#addon.MANAGED.groups + 1] = {
-	key = "fixture", name = "Managed Communities - Fixture", rule = "Managed Communities - Fixture", filter = "ManagedCommunity=Fixture", id = "PSSG9001", addon = "PSS_Communities_Olympus",
+	key = "fixture", name = "Managed Communities - Fixture", rule = "Managed Communities - Fixture", filter = "ManagedCommunity=Fixture", id = "PSSG9001", addon = "PourSocialScore_Communities_Olympus",
 }

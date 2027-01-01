@@ -1,6 +1,10 @@
 POUR SOCIAL SCORE - VERSION HISTORY
 (newest first)
 
+=> 3.9.1.172 - Managed Communities: the Asmongold member addon is now PourSocialScore_Communities_Olympus
+
+- The Asmongold member list's addon folder is renamed from PSS_Communities_Olympus to PourSocialScore_Communities_Olympus, so it sits with the other PourSocialScore folders. If you installed an earlier test build, delete the old AddOns\PSS_Communities_Olympus folder.
+
 => 3.9.1.171 - Managed Communities: one Asmongold rule with ruleset boxes
 
 - Managed Communities: the Asmongold list is one rule in Chat Filters again, "Managed Communities - Asmongold", in place of the rule and its four sub-rules.

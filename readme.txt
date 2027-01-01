@@ -95,7 +95,7 @@ Guild Ignore List
   you can opt each player in or out individually; members also get a note
 * Default guild lists (read only): groups of guilds shipped with the addon
   (each group's guilds and members are in their own folder, for Asmongold
-  PSS_Communities_Olympus, loaded with PourSocialScore_Communities only when
+  PourSocialScore_Communities_Olympus, loaded with PourSocialScore_Communities only when
   a group's rule is on or you work with its guilds), e.g.
   "Managed Communities - Asmongold". Each group has a guild rule of the same name on the Chat Filters tab
   (ManagedCommunity=Asmongold) that switches the whole group on or off - off

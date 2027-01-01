@@ -18,7 +18,7 @@
     {"folder": "PourSocialScore_Options", "package": "core", "developer": false},
     {"folder": "PourSocialScore_Logging", "package": "core", "developer": false},
     {"folder": "PourSocialScore_Communities", "package": "core", "developer": false},
-    {"folder": "PSS_Communities_Olympus", "package": "core", "developer": false},
+    {"folder": "PourSocialScore_Communities_Olympus", "package": "core", "developer": false},
     {"folder": "PSS_TestKit", "package": "testkit", "developer": true}
   ]
 }

@@ -1,7 +1,7 @@
 -- PSS_BuildManaged.lua
 -- Builds PourSocialScore's managed / default guild lists from OlympusMute
 -- SavedVariables (Olympus.lua, variable OlympusDB). Two files:
---   PSS_Communities_Olympus/PSS_Olympus_Members.lua  the member lists and
+--   PourSocialScore_Communities_Olympus/PSS_Olympus_Members.lua  the member lists and
 --     their packed lookup buckets (the on-demand member addon)
 --   PourSocialScore/PSS_Communities.lua  the group descriptor the core keeps:
 --     each group's rule, member addon and ruleset boxes only (the guild names and
@@ -59,7 +59,7 @@ local GROUP = {
 	rule = "Managed Communities - Asmongold",
 	filter = "ManagedCommunity=Asmongold",
 	id		= "PSSG0001",
-	addon = "PSS_Communities_Olympus",
+	addon = "PourSocialScore_Communities_Olympus",
 	opt = "olyRulesetsOff",
 	-- one box per ruleset, both factions (O2b). The keys are what
 	-- tools/olympus/seeds.json maps the API's ruleset ids to (API ruleset
@@ -90,7 +90,7 @@ local FIXTURE = {
 	},
 	{
 		key = "fixture", name = "Managed Communities - Fixture", rule = "Managed Communities - Fixture",
-		filter = "ManagedCommunity=Fixture", id = "PSSG9001", addon = "PSS_Communities_Olympus",
+		filter = "ManagedCommunity=Fixture", id = "PSSG9001", addon = "PourSocialScore_Communities_Olympus",
 		realms = { "Realmone" },
 		guilds = { { name = "Fixture Guild", members = { "Ggg-Realmone" } } },
 	},
@@ -209,7 +209,7 @@ local function q(s)
 end
 local function byLower(a, b) return a:lower() < b:lower() end
 
-local DATA_OUT, MANIFEST_OUT = "PSS_Communities_Olympus/PSS_Olympus_Members.lua", "PourSocialScore/PSS_Communities.lua"
+local DATA_OUT, MANIFEST_OUT = "PourSocialScore_Communities_Olympus/PSS_Olympus_Members.lua", "PourSocialScore/PSS_Communities.lua"
 local FIXTURE_DATA, FIXTURE_MANIFEST = "tools/harness/fixtures/managed-groups.lua", "tools/harness/fixtures/managed-groups-manifest.lua"
 local function save(path, lines)
 	local fh = assert(io.open(path, "wb"))

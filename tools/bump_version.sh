@@ -38,9 +38,9 @@ else
 	bullet="- What changed, in plain words."
 fi
 
-# every folder that releases with the core: PourSocialScore* and the member
-# addons PSS_Communities_* (PSS_TestKit keeps its own TK line)
-for toc in PourSocialScore*/*.toc PSS_Communities_*/*.toc; do
+# every folder that releases with the core: PourSocialScore* (PSS_TestKit
+# keeps its own TK line)
+for toc in PourSocialScore*/*.toc; do
 	sed "s/^## Version: .*/## Version: $new/" "$toc" > "$toc.new" && mv "$toc.new" "$toc"
 done
 {

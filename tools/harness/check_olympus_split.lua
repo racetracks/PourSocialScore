@@ -27,11 +27,11 @@ local function blocked(author)
 end
 local function bothLoaded(t)
 	check(loaded("PourSocialScore_Communities"), t, "PourSocialScore_Communities not loaded")
-	check(loaded("PSS_Communities_Olympus"), t, "PSS_Communities_Olympus not loaded")
+	check(loaded("PourSocialScore_Communities_Olympus"), t, "PourSocialScore_Communities_Olympus not loaded")
 end
 local function noneLoaded(t)
 	check(not loaded("PourSocialScore_Communities"), t, "PourSocialScore_Communities loaded with all rules off")
-	check(not loaded("PSS_Communities_Olympus"), t, "PSS_Communities_Olympus loaded with all rules off")
+	check(not loaded("PourSocialScore_Communities_Olympus"), t, "PourSocialScore_Communities_Olympus loaded with all rules off")
 end
 
 if phase == "5" then
