@@ -1,6 +1,10 @@
 POUR SOCIAL SCORE - VERSION HISTORY
 (newest first)
 
+=> 3.9.1.175 - Managed Communities: Asmongold lists updated, 21,806 players
+
+- The Asmongold lists (Managed Communities) now hold 21,806 players from 53 Olympus guilds on Forever, read from the Blizzard API on 2027-01-01.
+
 => 3.9.1.174 - Managed Communities: the Asmongold lists are back in PourSocialScore_Communities; PourSocialScore_Communities_Olympus retired
 
 - The Asmongold member lists now ship inside PourSocialScore_Communities; the separate PourSocialScore_Communities_Olympus folder is no longer used. Delete AddOns\PourSocialScore_Communities_Olympus if you have it. Nothing loads while the Asmongold rule is off, as before.
