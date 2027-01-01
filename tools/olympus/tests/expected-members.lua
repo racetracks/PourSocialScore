@@ -9,7 +9,7 @@
 local addon = PourSocialScore_NS
 addon.MANAGED_DATA = addon.MANAGED_DATA or {}
 addon.MANAGED_DATA["olympus"] = {
-	key = "olympus", name = "Managed Communities - Asmongold", rule = "Managed Communities - Asmongold", filter = "ManagedCommunity=Asmongold", id = "PSSG0001", addon = "PSS_Communities_Olympus",
+	key = "olympus", name = "Managed Communities - Asmongold", rule = "Managed Communities - Asmongold", filter = "ManagedCommunity=Asmongold", id = "PSSG0001", addon = "PourSocialScore_Communities_Olympus",
 	-- anyRealm: members are "First Last" with no realm; chat matches on the name alone
 	anyRealm = true,
 	realms = {},

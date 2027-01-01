@@ -32,6 +32,7 @@ Other checks in `validate_all.sh`: `check_forget` (removals), `check_guildrule`,
 **Tests bundle** (not hosted unless the author asks; 11_PREFERENCES): `sh tools/host_tests.sh <scratch checkout> [--no-commit | --no-push] [--log <file>]` builds `PourSocialScore-<version>-tests-<YYYY-MM-DD-hh-mm>.zip` from HEAD (`tools/`, `versions.json`, `.github/workflows`, `README_TESTS.txt`, and the validation log with `--log`; never real saves) into scratch `releases/`, adding its name to the index's releases row only (not `latest/`; the addon zip never holds `tools/`).
 
 ## Changelog
+- 2027-01-01 3.9.1.172: the member addon is `PourSocialScore_Communities_Olympus` in the checks and fixtures; `check_addons.lua` profile counts one lower (the folder is PSS's own to the addon manager).
 - 2027-01-01 3.9.1.171: `check_olympus_window.lua` (new), `check_olympus_split` and `check_olympus_sync` for the one rule and its ruleset boxes, `check_olympus_upgrade` step 16 with the `olympus_s15*_sv` and `olympus_clean_sv` fixtures, each save logged in twice; snapshot `v` 2 (`rs` per guild).
 - 2027-01-01 3.9.1.170: `check_olympus_sync.lua` checks name-only matching and a realm-matched group beside it.
 - 2026-12-31 3.9.1.169: `tools/olympus/test_olympus.sh`, `check_olympus_sync.lua`, the recorded replies in `tools/olympus/tests/` (Olympus sync tools above).
