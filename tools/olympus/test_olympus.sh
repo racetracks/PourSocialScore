@@ -5,7 +5,8 @@
 # 2 guard.py: pass, a drop over 30%, a sub-rule at 0, an empty first run
 # 3 PSS_BuildManaged.lua --json = tests/expected-members.lua, and the
 #   descriptor = PourSocialScore/PSS_Communities.lua (the O2 layout)
-# 4 the built file in the harness (Forever): check_olympus_sync.lua
+# 4 the built file, plus the realm-matched fixture group, in the harness
+#   (Forever): check_olympus_sync.lua
 # Prints PASS olympus tools or FAIL lines; exit 1 on a failure.
 here=$(cd "$(dirname "$0")" && pwd)
 t="$here/tests"
@@ -16,7 +17,7 @@ no() { echo "FAIL olympus tools: $1"; fail=1; }
 
 python3 "$here/fetch.py" --seeds "$t/seeds.json" --replay "$t/replies" --out "$work/snap.json" > "$work/fetch.txt" 2>&1 || no "fetch.py --replay exited $?"
 cmp -s "$work/snap.json" "$t/expected-snapshot.json" || no "1 snapshot differs from tests/expected-snapshot.json"
-grep -q "NOTE skipped olympus-royal-guard: ruleset 15" "$work/fetch.txt" || no "1 ruleset 15 guild not skipped"
+grep -q "NOTE skipped olympus-royal-guard" "$work/fetch.txt" && no "1 ruleset 15 (Roleplay PvP) guild skipped"
 grep -q "NOTE skipped olympus-renamed: name" "$work/fetch.txt" || no "1 renamed guild not skipped"
 python3 "$here/fetch.py" --seeds "$t/seeds.json" --out "$work/live.json" > /dev/null 2>&1
 [ $? -eq 2 ] && [ ! -f "$work/live.json" ] || no "1 a live run without secrets did not fail with nothing written"
@@ -28,8 +29,7 @@ w = sys.argv[1]
 s = json.load(open(w + "/snap.json"))
 drop = json.loads(json.dumps(s))
 for g in drop["guilds"]:
-	if g["sub"] == "NA-PVE-Alliance":
-		g["members"] = g["members"][:1]
+	g["members"] = g["members"][:1]
 json.dump(drop, open(w + "/drop.json", "w"))
 zero = json.loads(json.dumps(s))
 zero["guilds"] = [g for g in zero["guilds"] if g["sub"] != "NA-PVP-Horde"]
@@ -57,7 +57,9 @@ grep -q "1 duplicates dropped" "$work/build.txt" || no "3 the member in two guil
 printf '{"v": 1, "guilds": [{"name": "X", "sub": "NA-PVP-Alliance", "realm": "R", "members": ["A-B"]}]}' > "$work/bad.json"
 lua5.1 tools/PSS_BuildManaged.lua --json "$work/bad.json" "$work/b1.lua" "$work/b2.lua" 2> /dev/null && no "3 builder took a member with a realm"
 
-out=$(PSS_FLAVOUR=forever PSS_MANAGED_DATA="$work/members.lua" lua5.1 tools/harness/run.lua . - - tools/harness/check_olympus_sync.lua 2>&1 | grep -v '^|cff')
+# the built Olympus group (anyRealm) plus the realm-matched fixture group
+{ cat "$work/members.lua"; sed -n '/^addon.MANAGED_DATA\["fixture"\]/,$p' tools/harness/fixtures/managed-groups.lua; } > "$work/both.lua"
+out=$(PSS_FLAVOUR=forever PSS_MANAGED_DATA="$work/both.lua" PSS_MANAGED_MANIFEST=tools/harness/fixtures/managed-groups-manifest.lua lua5.1 tools/harness/run.lua . - - tools/harness/check_olympus_sync.lua 2>&1 | grep -v '^|cff')
 echo "$out" | grep "^FAIL"
 echo "$out" | grep -q "^PASS olympus sync" || no "4 harness check_olympus_sync.lua"
 

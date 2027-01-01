@@ -1,6 +1,6 @@
 # Olympus sync tools
 
-Purpose: how the Asmongold lists are built from the Blizzard API · owner coordinator · status live from 3.9.1.169 (O3; the weekly workflow is O4) · related [plan](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#5-build-plan), [PSS_BuildManaged.lua](../PSS_BuildManaged.lua), [07_HARNESS](../../docs/pss/07_HARNESS.md)
+Purpose: how the Asmongold lists are built from the Blizzard API · owner coordinator · status live from 3.9.1.170 (O3; the weekly workflow is O4) · related [plan](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#5-build-plan), [PSS_BuildManaged.lua](../PSS_BuildManaged.lua), [07_HARNESS](../../docs/pss/07_HARNESS.md)
 
 ## Contents
 - [Pipeline](#pipeline)
@@ -22,16 +22,16 @@ API (namespace `profile-forever-us`, host `us.api.blizzard.com`): `GET /data/wow
 | --- | --- |
 | [fetch.py](fetch.py) | live, `--record DIR` (trimmed replies, [trim](fetch.py#L119)) and `--replay DIR` sources; guild filter ([wanted](fetch.py#L153)); sub-rule ([ruleset_of](fetch.py#L147), [fetch](fetch.py#L158)) |
 | [guard.py](guard.py) | the safety stop ([check](guard.py#L33)); last snapshot from git `HEAD` by default |
-| [seeds.json](seeds.json) | `names` (119 known names plus OLYMPUS I to C), `match` and `aliases` (plan decision 3), `rulesets` (id: sub-rule class and in-game realm) |
+| [seeds.json](seeds.json) | `names` (119 known names plus OLYMPUS I to C), `match` and `aliases` (plan decision 3), `rulesets` (id: sub-rule class) |
 | [tests/](tests) | recorded replies, test seeds, expected snapshot and members file |
 | [PSS_BuildManaged.lua:434-566](../PSS_BuildManaged.lua#L434) | `--json`: JSON reader and snapshot to writer guilds |
 
-Rulesets: id 1 PvP to PVP, realm `Camwowau1realm2pvp`; id 2 Normal to PVE, realm `Camwowau1realm1pve`. This table in `seeds.json` is the source of the realms (the author, 2027-01-01; the game hides realm names). Any other id is skipped with a NOTE (2026-12-31: `olympus-royal-guard`, id 15 "Roleplay PvP", 114 members; its realm is not known).
+Rulesets: id 1 PvP and id 15 Roleplay PvP to PVP; id 2 Normal to PVE. Any other id is skipped with a NOTE. No realms anywhere: the author, 2027-01-01, "we can't determine the realm. there are several dozen realms. don't build any logic around realm names".
 
 ## Member key
-- Roster member `name` "Demon", key `/profile/wow/character/demon-speeding`: stored "Demon Speeding" (the surname from the slug, first letter upper case), [in_game_name](fetch.py#L132).
-- The builder adds the guild's realm: "Demon Speeding-Camwowau1realm1pve"; its index key is `PSS_CanonPlayer`'s, "demon speeding-camwowau1realm1pve" (plus the game's lower case for non-ASCII capitals).
-- Evidence (live run of 2026-12-31, 21,688 members): 176 roster names are in the author's Forever saves, every one as `first last-camwowau1realm1pve` and every one in a Normal (PvE) guild. No PvP roster name is in the saves; the PvP realm `Camwowau1realm2pvp` is confirmed in game (the author, 2027-01-01: `/dump GetNormalizedRealmName()` on the Forever PvP character).
+- Roster member `name` "Demon", key `/profile/wow/character/demon-speeding`: stored "Demon Speeding" (the surname from the slug, first letter upper case), [in_game_name](fetch.py#L132). No realm is stored.
+- The builder writes the Olympus group `anyRealm = true`: members "First Last" and one bucket set keyed by the name part of `PSS_CanonPlayer`'s key ("demon speeding"), plus the game's lower case for non-ASCII capitals.
+- In game, [P.ShippedOf](../../PourSocialScore_Communities/PSS_CommunityLogic.lua#L95) ignores the realm part of the incoming canon key for an `anyRealm` group: "Demon Speeding-AnyRealm" matches. Other groups keep name and realm. Forever names are unique per region, so name alone is correct there.
 - A surname's inner capitals are lost (the slug is lower case): only the displayed name differs, never the match.
 
 ## Tests

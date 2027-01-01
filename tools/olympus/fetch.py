@@ -12,11 +12,12 @@
 #
 # Forever has no realms: a guild is the region plus its slug. No guild search
 # exists, so every seed name is tried as a slug (a miss is a cheap 404). The
-# sub-rule is the guild's ruleset (seeds.json rulesets: PvP id 1 -> PVP,
-# Normal id 2 -> PVE; any other id is skipped) plus its faction, region NA. A
-# member is stored in the in-game form "First Last" (the character name plus
-# the surname from its key slug, "demon-speeding"); the guild carries the
-# realm of its ruleset, which the builder adds to each member.
+# sub-rule is the guild's ruleset (seeds.json rulesets: PvP id 1 and Roleplay
+# PvP id 15 -> PVP, Normal id 2 -> PVE; any other id is skipped) plus its
+# faction, region NA. A member is stored in the in-game form "First Last" (the
+# character name plus the surname from its key slug, "demon-speeding"), with
+# no realm: the game hides realm names, and Forever names are unique per
+# region, so the group is matched by name alone.
 # Exit 0 written, 1 usage or input error, 2 API failure (nothing written).
 # Plan: scratch temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#44-the-action
 import base64, json, os, sys, time, urllib.error, urllib.parse, urllib.request
@@ -145,7 +146,7 @@ def in_game_name(member):
 
 
 def ruleset_of(g, seeds):
-	# seeds.json rulesets: id -> sub-rule class (PVP, PVE) and in-game realm
+	# seeds.json rulesets: id -> sub-rule class (PVP, PVE)
 	rid = (g.get("ruleset") or {}).get("id")
 	return rid, (seeds.get("rulesets") or {}).get(str(rid))
 
@@ -180,7 +181,7 @@ def fetch(src, seeds):
 		if roster is None:
 			raise ApiError("%s: guild found but roster missing" % gs)
 		members = sorted({n for n in (in_game_name(m) for m in roster.get("members") or []) if n}, key=str.lower)
-		guilds.append({"name": name, "slug": gs, "ruleset": rid, "realm": rs["realm"], "faction": fac.upper(), "sub": "NA-%s-%s" % (rs["sub"], fac),
+		guilds.append({"name": name, "slug": gs, "ruleset": rid, "faction": fac.upper(), "sub": "NA-%s-%s" % (rs["sub"], fac),
 			"member_count": g.get("member_count"), "members": members})
 	guilds.sort(key=lambda x: x["slug"])
 	subs = {}

@@ -1,6 +1,11 @@
 POUR SOCIAL SCORE - VERSION HISTORY
 (newest first)
 
+=> 3.9.1.170 - Managed Communities: Asmongold members match by name alone on Forever
+
+- Managed Communities: the Asmongold lists (filled by the Olympus sync in a later build) now match a player by name alone, whatever realm the chat line shows. Forever hides realm names and its names are unique in each region. Other community lists still match name and realm.
+- The sync tools also take Olympus guilds on Roleplay PvP servers, under the PvP sub-rules.
+
 => 3.9.1.169 - Olympus sync tools: fetch, safety stop and builder for the Asmongold lists (no player change)
 
 - No change in game. New tools build the Asmongold lists from the Blizzard API for Forever: every Olympus guild's roster is read, each guild goes to its sub-rule (NA PvP or PvE, Alliance or Horde), and a safety stop refuses a sync that would drop the lists by more than 30% or empty a sub-rule. The lists themselves arrive in a later build.

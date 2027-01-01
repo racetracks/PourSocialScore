@@ -4,44 +4,43 @@
 -- Read only in game: your changes are stored as a delta in SavedVariables.
 -- Loaded on demand; the core keeps only the group descriptor (PourSocialScore/PSS_Communities.lua).
 -- From the Olympus sync snapshot (tools/olympus/snapshot.json, Blizzard API us profile-forever-us).
--- 5 guilds, 15 entries.
+-- 6 guilds, 17 entries.
 ------------------------------------------------------------------------
 local addon = PourSocialScore_NS
 addon.MANAGED_DATA = addon.MANAGED_DATA or {}
 addon.MANAGED_DATA["olympus"] = {
 	key = "olympus", name = "Managed Communities - Asmongold", rule = "Managed Communities - Asmongold", filter = "ManagedCommunity=Asmongold", id = "PSSG0001", addon = "PSS_Communities_Olympus",
-	-- realms[n] = realm as displayed; a member "Name-n" is Name-realms[n]
-	realms = { "Camwowau1realm1pve", "Camwowau1realm2pvp" },
-	-- guilds[n] = { name = guild, members = "Name-realm number\n..." } (the guild list)
+	-- anyRealm: members are "First Last" with no realm; chat matches on the name alone
+	anyRealm = true,
+	realms = {},
+	-- guilds[n] = { name = guild, members = "First Last\n..." } (the guild list)
 	guilds = {
-		{ name = "DARK OLYMPUS", sub = "NA-PVE-Horde", members = "Ozzy Rebourne-1\nSoard Sol-1\n\195\144uckbank Forever-1" },
-		{ name = "OLYMPUS I", sub = "NA-PVE-Alliance", members = "Moonlight Shadows-1\nR\195\182ach K\195\175ng-1\nSavvy Dad-1\nSmite Memaybe-1" },
-		{ name = "OLYMPUS II", sub = "NA-PVE-Alliance", members = "Cursed Infinity-1\nSvolder Risto-1" },
-		{ name = "OLYMPUS PVP", sub = "NA-PVP-Alliance", members = "Atr\195\170ya Arroway-2\nBlackthorn Rose-2\nDaddy Dps-2\nSooty Fte-2" },
-		{ name = "Olympus XXL", sub = "NA-PVP-Horde", members = "Sivam Moorthy-2\nWarr Bo-2" },
+		{ name = "DARK OLYMPUS", sub = "NA-PVE-Horde", members = "Ozzy Rebourne\nSoard Sol\n\195\144uckbank Forever" },
+		{ name = "OLYMPUS I", sub = "NA-PVE-Alliance", members = "Moonlight Shadows\nR\195\182ach K\195\175ng\nSavvy Dad\nSmite Memaybe" },
+		{ name = "OLYMPUS II", sub = "NA-PVE-Alliance", members = "Cursed Infinity\nSvolder Risto" },
+		{ name = "OLYMPUS PVP", sub = "NA-PVP-Alliance", members = "Atr\195\170ya Arroway\nBlackthorn Rose\nDaddy Dps\nSooty Fte" },
+		{ name = "Olympus royal guard", sub = "NA-PVP-Alliance", members = "Lizer Forever\nSticky Buddy" },
+		{ name = "Olympus XXL", sub = "NA-PVP-Horde", members = "Sivam Moorthy\nWarr Bo" },
 	},
-	-- buckets[realm key][first two bytes of the name key] =
-	--   "\n<name key>=<guild number * 65536 + position>..." (key = PSS_CanonPlayer)
+	-- buckets[first two bytes of the name key] =
+	--   "\n<name key>=<guild number * 65536 + position>..." (key = PSS_CanonPlayer's name part)
 	buckets = {
-		["camwowau1realm1pve"] = {
-			["cu"] = "\ncursed infinity=196609",
-			["mo"] = "\nmoonlight shadows=131073",
-			["oz"] = "\nozzy rebourne=65537",
-			["r\195"] = "\nr\195\182ach k\195\175ng=131074",
-			["sa"] = "\nsavvy dad=131075",
-			["sm"] = "\nsmite memaybe=131076",
-			["so"] = "\nsoard sol=65538",
-			["sv"] = "\nsvolder risto=196610",
-			["\195\144"] = "\n\195\144uckbank forever=65539",
-			["\195\176"] = "\n\195\176uckbank forever=65539",
-		},
-		["camwowau1realm2pvp"] = {
-			["at"] = "\natr\195\170ya arroway=262145",
-			["bl"] = "\nblackthorn rose=262146",
-			["da"] = "\ndaddy dps=262147",
-			["si"] = "\nsivam moorthy=327681",
-			["so"] = "\nsooty fte=262148",
-			["wa"] = "\nwarr bo=327682",
-		},
+		["at"] = "\natr\195\170ya arroway=262145",
+		["bl"] = "\nblackthorn rose=262146",
+		["cu"] = "\ncursed infinity=196609",
+		["da"] = "\ndaddy dps=262147",
+		["li"] = "\nlizer forever=327681",
+		["mo"] = "\nmoonlight shadows=131073",
+		["oz"] = "\nozzy rebourne=65537",
+		["r\195"] = "\nr\195\182ach k\195\175ng=131074",
+		["sa"] = "\nsavvy dad=131075",
+		["si"] = "\nsivam moorthy=393217",
+		["sm"] = "\nsmite memaybe=131076",
+		["so"] = "\nsoard sol=65538\nsooty fte=262148",
+		["st"] = "\nsticky buddy=327682",
+		["sv"] = "\nsvolder risto=196610",
+		["wa"] = "\nwarr bo=393218",
+		["\195\144"] = "\n\195\144uckbank forever=65539",
+		["\195\176"] = "\n\195\176uckbank forever=65539",
 	},
 }

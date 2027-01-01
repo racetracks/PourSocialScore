@@ -46,6 +46,19 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 ## Builds
 <!-- builds: newest first; tools/build_history.py roll writes here -->
 
+### 3.9.1.170 - Managed Communities: Asmongold members match by name alone on Forever
+
+- Branch: `claude/olympus-o3-tooling`; [PR #295](https://github.com/racetracks/PourSocialScore/pull/295) (same PR as 3.9.1.169).
+- What changed and why: the author, 2027-01-01, "we can't determine the realm. there are several dozen realms. don't build any logic around realm names". The ruleset-to-realm table is gone from `tools/olympus/seeds.json` and `fetch.py`; `PSS_BuildManaged.lua --json` writes the Olympus group `anyRealm = true` (members "First Last", one bucket set by name, `tools/PSS_BuildManaged.lua:184-195`, `:302-380`); `P.ShippedOf` ignores the realm of the incoming canon key for such a group (`PourSocialScore_Communities/PSS_CommunityLogic.lua:95-115`); realm groups are unchanged (the `--fixture` output is byte for byte the same). Ruleset 15 Roleplay PvP maps to PVP (the 3.9.1.169 card is superseded). Measured, live run of 2027-01-01 (53 guilds, 21,820 members): member file 898 KB, 891 KB resident, 853 KB compiled (the realm version of 3.9.1.169: 940, 982 and 896 KB for 52 guilds); `PSS_CommunityLogic.lua` compiled 8,955 to 9,168 bytes.
+- Docs updated: `tools/olympus/README.md#member-key`, `docs/pss/07_HARNESS.md`, `docs/pss/06_STATUS_AND_NEXT.md`, this entry.
+- Tests run: `tools/olympus/test_olympus.sh` (`tools/harness/check_olympus_sync.lua` now: a member listed "First Last" blocked as "First Last-AnyRealm", "-Camwowau1realm2pvp" and with no realm, not blocked with the rule off, a realm-matched fixture group still needs its realm; fails on the 3.9.1.169 lookup); rules check; full validation with the real saves.
+- Not shown by the simulation: the game's lower case of non-ASCII capitals in chat names (the stub lowers A to Z only).
+- In-game checks: with the shipped list still empty, none can show a block yet; O5 checks that a listed Olympus name is filtered whatever realm suffix chat shows.
+
+### 3.9.1.169 (from 06 Now)
+
+**3.9.1.169, Olympus sync tools: fetch, safety stop and builder for the Asmongold lists (no player change) (branch `claude/olympus-o3-tooling`, PR #295):** Olympus sync O3: `tools/olympus/` fetch, guard, seeds and the builder's `--json`, tested offline on recorded API replies; no addon change; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
+
 ### 3.9.1.169 - Olympus sync tools: fetch, safety stop and builder for the Asmongold lists (no player change)
 
 - Branch: `claude/olympus-o3-tooling`; [PR #295](https://github.com/racetracks/PourSocialScore/pull/295).

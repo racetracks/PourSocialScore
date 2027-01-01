@@ -18,9 +18,10 @@
 --
 -- --json reads the Olympus sync snapshot that tools/olympus/fetch.py writes
 -- from the Blizzard API (Forever US): each guild with its sub-rule and its
--- members as "First Last"; each member gets its guild's realm (the realm of
--- the guild's ruleset in tools/olympus/seeds.json), so the index keys
--- match PSS_CanonPlayer in game ("first last-camwowau1realm2pvp").
+-- members as "First Last" with no realm. The group is written anyRealm: the
+-- members stay realmless and the buckets have no realm level, so the game
+-- matches the name part of PSS_CanonPlayer's key whatever realm chat shows
+-- (Forever names are unique per region; realm names are hidden in game).
 --
 -- Every name is checked against the group's realms (REALMS): a Camelot
 -- surname stored as a realm ("First-Last") is dropped or converted
@@ -180,9 +181,15 @@ local function gameLower(s)
 	end))
 end
 
+-- the name part of a canon key, for a group matched by name alone (anyRealm)
+local function canonName(name)
+	assert(not name:find("-", 1, true), "name-only member with a realm: " .. name)
+	return (trim(name):gsub("%s+", " "):lower())
+end
+
 -- every index key for a name: plain Lua's and, when different, the game's
-local function indexKeys(name)
-	local ck = canonPlayer(name)
+local function indexKeys(name, anyRealm)
+	local ck = anyRealm and canonName(name) or canonPlayer(name)
 	local gk = gameLower(ck)
 	if gk ~= ck then return ck, gk end
 	return ck
@@ -289,7 +296,7 @@ local function writeGroup(group, notes, body)
 		table.sort(src, byLower)
 		local list = {}
 		for _, n in ipairs(src) do
-			local ck, gk = indexKeys(n)
+			local ck, gk = indexKeys(n, group.anyRealm)
 			if taken[ck] or (gk and taken[gk]) then
 				dropped = dropped + 1
 			else
@@ -306,6 +313,11 @@ local function writeGroup(group, notes, body)
 	local out = body
 	out[#out + 1] = ("addon.MANAGED_DATA[%s] = {"):format(q(group.key))
 	out[#out + 1] = headLine(group)
+	local free = group.anyRealm
+	if free then
+		out[#out + 1] = "\t-- anyRealm: members are \"First Last\" with no realm; chat matches on the name alone"
+		out[#out + 1] = "\tanyRealm = true,"
+	end
 	-- realms: display spelling, numbered in order of first use
 	local realms, realmNo = {}, {}
 	local function realmOf(n)
@@ -313,16 +325,17 @@ local function writeGroup(group, notes, body)
 		if not realmNo[r] then realms[#realms + 1] = r realmNo[r] = #realms end
 		return realmNo[r]
 	end
-	out[#out + 1] = "\t-- realms[n] = realm as displayed; a member \"Name-n\" is Name-realms[n]"
+	if not free then out[#out + 1] = "\t-- realms[n] = realm as displayed; a member \"Name-n\" is Name-realms[n]" end
 	local rl = {}
-	for _, list in ipairs(lists) do for _, n in ipairs(list) do realmOf(n) end end
+	if not free then for _, list in ipairs(lists) do for _, n in ipairs(list) do realmOf(n) end end end
 	for _, r in ipairs(realms) do rl[#rl + 1] = q(r) end
 	out[#out + 1] = #rl == 0 and "\trealms = {}," or ("\trealms = { %s },"):format(table.concat(rl, ", "))
-	out[#out + 1] = "\t-- guilds[n] = { name = guild, members = \"Name-realm number\\n...\" } (the guild list)"
+	out[#out + 1] = free and "\t-- guilds[n] = { name = guild, members = \"First Last\\n...\" } (the guild list)"
+		or "\t-- guilds[n] = { name = guild, members = \"Name-realm number\\n...\" } (the guild list)"
 	out[#out + 1] = "\tguilds = {"
 	for gi, g in ipairs(gl) do
 		local packed = {}
-		for pos, n in ipairs(lists[gi]) do packed[pos] = n:match("^([^%-]+)%-") .. "-" .. realmOf(n) end
+		for pos, n in ipairs(lists[gi]) do packed[pos] = free and n or n:match("^([^%-]+)%-") .. "-" .. realmOf(n) end
 		local sk = subOf[trim(g):lower()]
 		out[#out + 1] = ("\t\t{ name = %s,%s members = %s },"):format(q(g), sk and (" sub = %s,"):format(q(sk)) or "", q(table.concat(packed, "\n")))
 	end
@@ -332,7 +345,8 @@ local function writeGroup(group, notes, body)
 	-- position>" per key)
 	local buckets, rkeys = {}, {}
 	local function put(k, v)
-		local base, realm = k:match("^([^%-]+)%-(.+)$")
+		local base, realm = k, ""
+		if not free then base, realm = k:match("^([^%-]+)%-(.+)$") end
 		if not buckets[realm] then buckets[realm] = { keys = {} } rkeys[#rkeys + 1] = realm end
 		local rb, b = buckets[realm], base:sub(1, 2)
 		if not rb[b] then rb[b] = {} rb.keys[#rb.keys + 1] = b end
@@ -341,15 +355,25 @@ local function writeGroup(group, notes, body)
 	end
 	for gi, list in ipairs(lists) do
 		for pos, n in ipairs(list) do
-			local ck, gk = indexKeys(n)
+			local ck, gk = indexKeys(n, free)
 			put(ck, gi * 65536 + pos)
 			if gk then put(gk, gi * 65536 + pos) end
 		end
 	end
 	table.sort(rkeys)
-	out[#out + 1] = "\t-- buckets[realm key][first two bytes of the name key] ="
-	out[#out + 1] = "\t--   \"\\n<name key>=<guild number * 65536 + position>...\" (key = PSS_CanonPlayer)"
-	out[#out + 1] = "\tbuckets = {"
+	if free then
+		out[#out + 1] = "\t-- buckets[first two bytes of the name key] ="
+		out[#out + 1] = "\t--   \"\\n<name key>=<guild number * 65536 + position>...\" (key = PSS_CanonPlayer's name part)"
+		out[#out + 1] = "\tbuckets = {"
+		local rb = buckets[""] or { keys = {} }
+		table.sort(rb.keys)
+		for _, b in ipairs(rb.keys) do out[#out + 1] = ("\t\t[%s] = %s,"):format(q(b), q(table.concat(rb[b]))) end
+		rkeys = {}
+	else
+		out[#out + 1] = "\t-- buckets[realm key][first two bytes of the name key] ="
+		out[#out + 1] = "\t--   \"\\n<name key>=<guild number * 65536 + position>...\" (key = PSS_CanonPlayer)"
+		out[#out + 1] = "\tbuckets = {"
+	end
 	for _, realm in ipairs(rkeys) do
 		local rb = buckets[realm]
 		table.sort(rb.keys)
@@ -528,27 +552,25 @@ local function decodeJSON(s)
 	return v
 end
 
--- snapshot guild -> writer guild: each member "First Last" gets its
--- guild's realm (the realm of the guild's ruleset in tools/olympus/seeds.json),
--- the realm PSS_CanonPlayer sees in game for that character
+-- snapshot guild -> writer guild: members stay "First Last" with no realm
+-- (Forever names are unique per region; the game does not show the realm),
+-- so the group is written anyRealm and matched on the name alone in game
 local function fromSnapshot(snap)
 	assert(snap.v == 1, "snapshot v " .. tostring(snap.v) .. " not known")
-	local order, used, subKeys = {}, {}, {}
+	local subKeys = {}
 	for _, s in ipairs(GROUP.subs) do subKeys[s.key] = true end
 	local guilds = {}
 	for _, g in ipairs(snap.guilds or {}) do
 		assert(subKeys[g.sub], "unknown sub-rule " .. tostring(g.sub) .. " for " .. tostring(g.name))
-		local realm = assert(type(g.realm) == "string" and g.realm ~= "" and g.realm, "no realm for " .. tostring(g.name))
-		if not used[realm] then used[realm] = true order[#order + 1] = realm end
 		local list = {}
 		for _, n in ipairs(g.members or {}) do
 			assert(not n:find("-", 1, true), "member with a realm: " .. n)
-			list[#list + 1] = n .. "-" .. realm
+			list[#list + 1] = n
 		end
 		guilds[#guilds + 1] = { name = g.name, sub = g.sub, members = list }
 	end
 	table.sort(guilds, function(x, y) return x.name < y.name end)
-	return guilds, order
+	return guilds
 end
 
 if arg and arg[1] == "--json" then
@@ -556,7 +578,7 @@ if arg and arg[1] == "--json" then
 	local fh = assert(io.open(path, "rb"))
 	local snap = decodeJSON(fh:read("*a"))
 	fh:close()
-	GROUP.guilds, GROUP.realms = fromSnapshot(snap)
+	GROUP.guilds, GROUP.realms, GROUP.anyRealm = fromSnapshot(snap), nil, true
 	local notes = { ("-- From the Olympus sync snapshot (tools/olympus/snapshot.json, Blizzard API %s %s)."):format(tostring(snap.region), tostring(snap.namespace)) }
 	write({ GROUP }, notes, arg[3], arg[4])
 	return
