@@ -50,7 +50,7 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 
 ### 3.9.1.175 - Managed Communities: Asmongold lists updated, 21,806 players
 
-- Branch: `main`; PR: none yet.
+- Branch: `main`; [PR #299](https://github.com/racetracks/PourSocialScore/pull/299).
 - What changed and why: the Asmongold lists (Managed Communities) now hold 21,806 players from 53 Olympus guilds on Forever, read from the Blizzard API on 2027-01-01; per ruleset `{"PVE": 20659, "PVP": 1034, "RPPVP": 113}`; `PourSocialScore_Communities/PSS_Olympus_Members.lua` 896,308 bytes, 920.62 KB resident when loaded (measured). Made by the Olympus sync ([run](https://github.com/racetracks/PourSocialScore/actions/runs/53117144760)).
 - Docs updated: none (generated data; `tools/olympus/snapshot.json` is the guard's last snapshot from this build).
 - Tests run: in the sync run: `guard.py`, `tools/check_rules.sh`, `check_secrets.lua`, `validate_all.sh` (packed lists and Olympus checks), no API secret in any output; then `rules.yml` on the PR.
