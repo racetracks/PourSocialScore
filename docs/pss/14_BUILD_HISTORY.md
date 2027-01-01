@@ -50,7 +50,7 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 
 ### 3.9.1.177 - Forever: names are no longer listed with your character's surname as their realm
 
-- Branch: `claude/forever-surname-realm`; PR: none yet.
+- Branch: `claude/forever-surname-realm`; [PR #301](https://github.com/racetracks/PourSocialScore/pull/301).
 - What changed and why: the author, 2027-01-01, screenshots on Forever (character "Woke News"): every name added shows "-News" (Players list, Olympus members). Cause: `M.PSS_ReadIdentity` (`PourSocialScore/PSS_Globals.lua`) falls back to `select(2, UnitFullName("player"))` when the realm APIs give ""; on a client with surnames that value is the character's surname, which then became `V.serverName` and was added by `M.addServer` to every realm-less name. Fix: the fallback is used only when `UnitName("player")` gives no second value (a realm client). Entries already stored as "First Last-<surname>" do not block a sender shown without that realm (probe on the harness); their repair is a save change, asked of the author.
 - Docs updated: 06, this entry, `history.txt`.
 - Tests run: new `check_surname_realm.lua` (in `check_rules.sh`; stub `PSS_SURNAME`) fails 5 checks on `origin/main` and passes; rules check passed; `validate_all.sh` with real saves: 2,583 PASS, 102 FAIL, all the known ones of `origin/main` since 3.9.1.175 (`check_managed_real` and `check_names` on old saves, fixed by the next Olympus build; `jrn` `jrnoffbytes`).
