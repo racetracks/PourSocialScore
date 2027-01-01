@@ -225,7 +225,13 @@ end
 function M.PSS_ReadIdentity()
 	local r = GetRealmName and GetRealmName()
 	if (r == nil or r == "") and GetNormalizedRealmName then r = GetNormalizedRealmName() end
-	if (r == nil or r == "") and UnitFullName then r = select(2, UnitFullName("player")) end
+	-- UnitFullName's second value is the realm only when UnitName gives none: on a
+	-- client with surnames (Forever) both give the character's surname, which is no
+	-- realm (3.9.1.177: "First Last" names were listed as "First Last-<surname>")
+	if (r == nil or r == "") and UnitFullName and UnitName then
+		local sn = select(2, UnitName("player"))
+		if sn == nil or sn == "" then r = select(2, UnitFullName("player")) end
+	end
 	if type(r) ~= "string" or r == "" then return false end
 	V.serverName = M.Proper(r)
 	V.playerName = M.addServer(GetUnitName("player"))

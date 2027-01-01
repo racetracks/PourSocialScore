@@ -497,9 +497,13 @@ function InCombatLockdown() return stub.combat == true end
 function IsEncounterInProgress() return false end
 function UnitIsDeadOrGhost() return false end
 function UnitAffectingCombat() return false end
-function UnitName(u) if u == "player" then return "Tester", nil end return nil end
+-- PSS_SURNAME=<Last>: your character has a surname (Forever): UnitName and
+-- UnitFullName give it as their second value, whatever the realm APIs say
+local SURNAME = os.getenv("PSS_SURNAME")
+function UnitName(u) if u == "player" then return "Tester", SURNAME end return nil end
 function UnitFullName(u)
 	if u ~= "player" then return nil end
+	if SURNAME then return "Tester", SURNAME end
 	if stub.realmLate then return "Tester", nil end	-- PSS_REALM_LATE=never: no realm from any API
 	return "Tester", "Realm"
 end
