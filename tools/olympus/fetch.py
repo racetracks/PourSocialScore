@@ -12,10 +12,12 @@
 #
 # Forever has no realms: a guild is the region plus its slug. No guild search
 # exists, so every seed name is tried as a slug (a miss is a cheap 404). The
-# sub-rule is the guild's ruleset (PvP id 1 -> PVP, Normal id 2 -> PVE) plus
-# its faction, region NA. A member is stored in the in-game form "First Last"
-# (the character name plus the surname from its key slug, "demon-speeding");
-# the builder adds the realm of the ruleset (seeds.json realms).
+# sub-rule is the guild's ruleset (seeds.json rulesets: PvP id 1 and Roleplay
+# PvP id 15 -> PVP, Normal id 2 -> PVE; any other id is skipped) plus its
+# faction, region NA. A member is stored in the in-game form "First Last" (the
+# character name plus the surname from its key slug, "demon-speeding"), with
+# no realm: the game hides realm names, and Forever names are unique per
+# region, so the group is matched by name alone.
 # Exit 0 written, 1 usage or input error, 2 API failure (nothing written).
 # Plan: scratch temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#44-the-action
 import base64, json, os, sys, time, urllib.error, urllib.parse, urllib.request
@@ -25,8 +27,6 @@ TOKEN_URL = "https://oauth.battle.net/token"
 GAP = 0.02		# seconds between calls: 50 a second, under the 100 a second limit
 HOUR_CAP = 30000	# calls an hour, under the 36,000 limit
 TRIES = 5
-RULESETS = {1: "PVP", 2: "PVE"}
-RULESET_NAMES = {"pvp": "PVP", "normal": "PVE"}
 FACTIONS = {"ALLIANCE": "Alliance", "HORDE": "Horde"}
 
 
@@ -145,9 +145,10 @@ def in_game_name(member):
 	return name + " " + surname if surname else name
 
 
-def ruleset_of(g):
-	rs = g.get("ruleset") or {}
-	return RULESETS.get(rs.get("id")) or RULESET_NAMES.get((rs.get("name") or "").lower())
+def ruleset_of(g, seeds):
+	# seeds.json rulesets: id -> sub-rule class (PVP, PVE)
+	rid = (g.get("ruleset") or {}).get("id")
+	return rid, (seeds.get("rulesets") or {}).get(str(rid))
 
 
 def wanted(name, seeds):
@@ -171,21 +172,22 @@ def fetch(src, seeds):
 		if not wanted(name, seeds):
 			notes.append("skipped %s: name %r does not match" % (gs, name))
 			continue
-		rs, fac = ruleset_of(g), FACTIONS.get((g.get("faction") or {}).get("type"))
+		rid, rs = ruleset_of(g, seeds)
+		fac = FACTIONS.get((g.get("faction") or {}).get("type"))
 		if not rs or not fac:
-			notes.append("skipped %s: ruleset or faction unknown" % gs)
+			notes.append("skipped %s: ruleset %s (%s) or faction %s not in seeds.json" % (gs, rid, (g.get("ruleset") or {}).get("name"), (g.get("faction") or {}).get("type")))
 			continue
 		roster = src.get(path + "/roster", ns)
 		if roster is None:
 			raise ApiError("%s: guild found but roster missing" % gs)
 		members = sorted({n for n in (in_game_name(m) for m in roster.get("members") or []) if n}, key=str.lower)
-		guilds.append({"name": name, "slug": gs, "ruleset": rs, "faction": fac.upper(), "sub": "NA-%s-%s" % (rs, fac),
+		guilds.append({"name": name, "slug": gs, "ruleset": rid, "faction": fac.upper(), "sub": "NA-%s-%s" % (rs["sub"], fac),
 			"member_count": g.get("member_count"), "members": members})
 	guilds.sort(key=lambda x: x["slug"])
 	subs = {}
 	for g in guilds:
 		subs[g["sub"]] = subs.get(g["sub"], 0) + len(g["members"])
-	snap = {"v": 1, "region": seeds["region"], "namespace": ns, "realms": seeds["realms"],
+	snap = {"v": 1, "region": seeds["region"], "namespace": ns,
 		"total": sum(subs.values()), "subs": dict(sorted(subs.items())), "guilds": guilds}
 	return snap, notes
 
