@@ -553,6 +553,10 @@ git show 3cf8ed6:PourSocialScore_Communities/PSS_GuildIgnore_Managed.lua > "$wor
 newb=$(grep -c 'id = "PSSG' PourSocialScore/PSS_Communities.lua)
 oldb=$(cat "$work/src-prev/PourSocialScore/PSS_Communities.lua" 2>/dev/null | grep -c 'id = "PSSG')
 newb=$((newb - oldb))
+# (and the text built-ins it adds, 3.9.1.179: Filter Mages, Filter Warlock Summons)
+newt=$(grep -c '^filterDefID.*"PSS0' PourSocialScore/PSS_ChatFilters.lua)
+oldt=$(grep -c '^filterDefID.*"PSS0' "$work/src-prev/PourSocialScore/PSS_ChatFilters.lua" 2>/dev/null)
+newb=$((newb + newt - oldt))
 splitsaves=; full && splitsaves="$work/sv-2.0.1.lua $work/sv-2.0.40.lua $work/sv-2.0.44.lua $work/sv-gr-2.0.44.lua"
 # (2.0-layout saves only: a 3.x save already has PSS_OptionsDB, and the
 # old build cannot read it)

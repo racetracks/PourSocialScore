@@ -52,8 +52,8 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 
 - Branch: `claude/epic-franklin-fyis1i`; PR: none yet.
 - What changed and why: the author asked for two built-in chat filters. `PourSocialScore/PSS_ChatFilters.lua` adds "Filter Mages" (`PSS0018`: port/portal or mage service/water/food, and a selling word) and "Filter Warlock Summons" (`PSS0019`: summon words and a selling word or gold amount, and not LF/LFM/WTB/need/looking for), the author's filter text word for word, off by default like every built-in. Built-ins live in code and saves keep only `builtinRules[id]`, so no save change and no upgrade step; the IDs were never used before.
-- Docs updated: `history.txt`, this entry, `docs/pss/06_STATUS_AND_NEXT.md`.
-- Tests run: `tools/harness/check_filters.lua` gains six sample lines for the two rules (sellers hidden, questions and LF lines kept): PASS; `sh tools/check_rules.sh`: see the PR.
+- Docs updated: `history.txt`, this entry, `tools/harness/validate_all.sh` (split section), `docs/pss/06_STATUS_AND_NEXT.md`.
+- Tests run: `tools/harness/check_filters.lua` gains six sample lines for the two rules (sellers hidden, questions and LF lines kept): PASS; `tools/harness/validate_all.sh` counts the new text built-ins in its split section: 1,755 passed, 0 failed (no real saves); `sh tools/check_rules.sh`: all passed.
 - Not shown by the simulation: how often real Trade and LookingForGroup lines match.
 - In-game checks: 1. Chat Filters tab: "Filter Mages" and "Filter Warlock Summons" are listed as built-ins, unticked. 2. Tick both; a line "WTS ports to all cities, tips" and "summons 2g pst" in Trade are hidden and counted; "LF warlock summon to BRD" is shown.
 
