@@ -48,6 +48,19 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 ## Builds
 <!-- builds: newest first; tools/build_history.py roll writes here -->
 
+### 3.9.1.179 - Chat Filters: new built-ins Filter Mages and Filter Warlock Summons
+
+- Branch: `claude/epic-franklin-fyis1i`; PR: none yet.
+- What changed and why: the author asked for two built-in chat filters. `PourSocialScore/PSS_ChatFilters.lua` adds "Filter Mages" (`PSS0018`: port/portal or mage service/water/food, and a selling word) and "Filter Warlock Summons" (`PSS0019`: summon words and a selling word or gold amount, and not LF/LFM/WTB/need/looking for), the author's filter text word for word, off by default like every built-in. Built-ins live in code and saves keep only `builtinRules[id]`, so no save change and no upgrade step; the IDs were never used before.
+- Docs updated: `history.txt`, this entry, `docs/pss/06_STATUS_AND_NEXT.md`.
+- Tests run: `tools/harness/check_filters.lua` gains six sample lines for the two rules (sellers hidden, questions and LF lines kept): PASS; `sh tools/check_rules.sh`: see the PR.
+- Not shown by the simulation: how often real Trade and LookingForGroup lines match.
+- In-game checks: 1. Chat Filters tab: "Filter Mages" and "Filter Warlock Summons" are listed as built-ins, unticked. 2. Tick both; a line "WTS ports to all cities, tips" and "summons 2g pst" in Trade are hidden and counted; "LF warlock summon to BRD" is shown.
+
+### 3.9.1.178 (from 06 Now)
+
+**3.9.1.178, Managed Communities: your notes on Olympus members kept; Forever: names saved with your surname as their realm repaired (branch `claude/laughing-johnson-df5f77`, PR #302):** old saves keep the note and choices on Olympus members (upgrade step 12), `check_managed_real` expects one rule per shipped guild, a shipped member's guild is not saved in another spelling, and Forever names saved "First Last-<own surname>" are repaired (upgrade step 17, every login); the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
+
 ### 3.9.1.178 - Managed Communities: your notes on Olympus members kept; Forever: names saved with your surname as their realm repaired
 
 - Branch: `claude/laughing-johnson-df5f77`; [PR #302](https://github.com/racetracks/PourSocialScore/pull/302).

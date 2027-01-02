@@ -1,6 +1,11 @@
 POUR SOCIAL SCORE - VERSION HISTORY
 (newest first)
 
+=> 3.9.1.179 - Chat Filters: new built-ins Filter Mages and Filter Warlock Summons
+
+- Chat Filters: new built-in rule "Filter Mages" hides mage portal, water and food sellers ("WTS ports", "mage water, whisper me"); off until you tick it.
+- Chat Filters: new built-in rule "Filter Warlock Summons" hides warlock summon sellers ("summons 2g pst"); lines asking for a summon (LF, LFM, WTB, need, looking for) are kept; off until you tick it.
+
 => 3.9.1.178 - Managed Communities: your notes on Olympus members kept; Forever: names saved with your surname as their realm repaired
 
 - Managed Communities: when an old save is upgraded, a member of a shipped Olympus guild that you gave a note, a W I G P C choice or an exception keeps it (before, every stored member of those guilds was removed); the guild, the date and the shipped mark the list already gives are no longer saved with it.

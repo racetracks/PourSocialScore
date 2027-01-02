@@ -234,4 +234,27 @@ do
 	check(not ok, "Remove took a row whose description changed")
 end
 
+-- built-ins Filter Mages (PSS0018) and Filter Warlock Summons (PSS0019),
+-- 3.9.1.179: sellers hidden, questions and LF/WTB lines kept (the live path
+-- lower-cases the line before the filters see it)
+do
+	local byID = {}
+	for i = 1, M.PSS_FilterCount() do if db.filterID[i] then byID[db.filterID[i]] = i end end
+	local mage, lock = byID.PSS0018, byID.PSS0019
+	check(mage and lock and not db.filterActive[mage] and not db.filterActive[lock], "Mages / Warlock Summons built-ins missing or on")
+	if mage and lock then
+		for _, c in ipairs({
+			{ mage, "WTS ports to all cities, tips welcome", true },
+			{ mage, "Mage water and food for sale, whisper me", true },
+			{ mage, "where is the portal to stormwind?", false },
+			{ lock, "Summons to BRD 2g pst", true },
+			{ lock, "LF warlock summon to BRD", false },
+			{ lock, "need a summon to ZG, tip", false },
+		}) do
+			local got = M.filterComplex(db.filterList[c[1]], c[2]:lower(), 2, "Trade") and true or false
+			check(got == c[3], ("%s on %q gave %s"):format(db.filterDesc[c[1]], c[2], tostring(got)))
+		end
+	end
+end
+
 if not fail then print(("PASS filters (%d filters)"):format(M.PSS_FilterCount())) end

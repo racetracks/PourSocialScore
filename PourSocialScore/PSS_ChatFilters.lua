@@ -93,6 +93,16 @@ filterDefFilter[#filterDefFilter + 1] = "[cyrillic]"
 filterDefActive[#filterDefActive + 1] = false
 filterDefID[#filterDefID + 1]		= "PSS0017"
 
+filterDefDesc[#filterDefDesc + 1]		= "Filter Mages"
+filterDefFilter[#filterDefFilter + 1] = "([word=port] or [word=ports] or [word=portal] or [word=portals] or [contains=mage\\ service] or [contains=mage\\ water] or [contains=mage\\ food]) and ([contains=sell] or [contains=wts] or [contains=service] or [contains=tip] or [word=free] or [word=inv] or [word=pst] or [word=whisper])"
+filterDefActive[#filterDefActive + 1] = false
+filterDefID[#filterDefID + 1]		= "PSS0018"
+
+filterDefDesc[#filterDefDesc + 1]		= "Filter Warlock Summons"
+filterDefFilter[#filterDefFilter + 1] = "([word=summon] or [word=summons] or [word=summoning]) and ([contains=pst] or [word=inv] or [contains=sell] or [contains=wts] or [contains=tip] or [contains=healthstone] or [word=1g] or [word=2g] or [word=3g] or [word=4g] or [word=5g]) and not ([word=lf] or [word=lfm] or [word=wtb] or [word=need] or [contains=looking\\ for])"
+filterDefActive[#filterDefActive + 1] = false
+filterDefID[#filterDefID + 1]		= "PSS0019"
+
 -- Default GUILD rules ("ManagedCommunity=<Name>"), one per group in
 -- PSS_Communities.lua (3.9.1.171: one rule; its ruleset boxes choose which
 -- guilds it covers). They are read-only built-ins like the text
