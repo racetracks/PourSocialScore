@@ -1,6 +1,12 @@
 POUR SOCIAL SCORE - VERSION HISTORY
 (newest first)
 
+=> 3.9.1.178 - Managed Communities: your notes on Olympus members kept; Forever: names saved with your surname as their realm repaired
+
+- Managed Communities: when an old save is upgraded, a member of a shipped Olympus guild that you gave a note, a W I G P C choice or an exception keeps it (before, every stored member of those guilds was removed); the guild, the date and the shipped mark the list already gives are no longer saved with it.
+- Managed Communities: a note you add to a shipped Olympus member is saved without a copy of the guild name even when the guild rule's name is spelled in other capitals ("OLYMPUS XXVI").
+- Forever: players, recently removed names and guild members saved as "First Last-<your surname>" before 3.9.1.177 are repaired to "First Last", for the surname of each of your characters, the first time that character logs in with this version; their notes and counts are kept, and a name listed both ways becomes one entry with the counts added together.
+
 => 3.9.1.177 - Forever: names are no longer listed with your character's surname as their realm
 
 - Forever: players and guild members you add (and shipped Asmongold members as shown) no longer get your character's surname added as if it were their realm ("Big Wetsock-News" on a character called Woke News). Names listed that way before this build keep it until a later repair.

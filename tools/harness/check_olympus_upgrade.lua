@@ -37,7 +37,7 @@ local WANT = {	-- rule on, saved boxes, report phrase (first login)
 }
 local want = WANT[case]
 
-check(tonumber(db.upgrade and db.upgrade.step) == 16, "upgrade step " .. tostring(db.upgrade and db.upgrade.step))
+check(tonumber(db.upgrade and db.upgrade.step) == M.PSS_UPGRADE_STEPS and M.PSS_UPGRADE_STEPS >= 16, "upgrade step " .. tostring(db.upgrade and db.upgrade.step))
 check(active("PSSG0001") == want[1], "rule is " .. tostring(active("PSSG0001")))
 check(db.olyRulesetsOff == want[2], "saved boxes " .. tostring(db.olyRulesetsOff))
 for _, id in ipairs(OLD) do

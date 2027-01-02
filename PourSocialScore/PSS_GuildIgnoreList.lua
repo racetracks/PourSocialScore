@@ -275,8 +275,11 @@ local function sparseMember(m, k, g)
 		if m.name == displayPlayer(k) then drop("name") end
 		if m.guild == g.name then drop("guild") end
 		-- shipped is only given back in a managed rule (a shipped member kept
-		-- in another rule keeps its mark and its date)
+		-- in another rule keeps its mark and its date); there the guild is
+		-- the rule's in any spelling ("Olympus XXVI" shipped, "OLYMPUS XXVI"
+		-- typed: 3.9.1.178)
 		if g.managed ~= nil then
+			if m.guild ~= nil and normalizeGuild(m.guild) == normalizeGuild(g.name) then drop("guild") end
 			if m._managed == true or m.whenBlocked == "Managed list" then drop("whenBlocked") end
 			drop("_managed")
 		end
@@ -315,6 +318,18 @@ local function dropMemberCount(g) g.memberCount = nil end
 -- the rule and the shipped list give (the target has its own) and the runtime
 -- fields (S3)
 local function derivedField(f) return type(f) == "string" and (f == "name" or f == "guild" or f == "whenBlocked" or f:sub(1, 1) == "_") end
+-- A kept member of a shipped guild loses the shipped mark and the runtime
+-- fields (upgrade step 12, 3.9.1.178); true when one went
+local function dropShippedMarks(m)
+	if m._managed == nil and m._virtual == nil and m._canon == nil and m._gkey == nil then return false end
+	m._managed, m._virtual, m._canon, m._gkey = nil, nil, nil, nil
+	return true
+end
+-- a repaired name keeps the player key /who or an invite gave it, renamed
+-- (upgrade step 17, 3.9.1.178)
+function M.PSS_RenameMemberPlayerKey(m, key)
+	if type(m) == "table" and m._playerKey ~= nil then m._playerKey = key end
+end
 -- (/member fields)
 
 -- Custom Scan Fields: one free-text /who filter sent with the guild name.
@@ -779,6 +794,7 @@ local G = {}
 M.PSS_GuildCore = G
 local function part() return M.PSS_Community end
 G.normalizeGuild, G.canonPlayer, G.memberCanon, G.memberPlayerKey = normalizeGuild, canonPlayer, memberCanon, memberPlayerKey
+G.dropShippedMarks = dropShippedMarks
 G.newShippedRecord, G.shippedOnly, G.shippedCanon, G.shippedRule = newShippedRecord, shippedOnly, shippedCanon, shippedRule
 local MANAGED = addon.MANAGED or { groups = {} }
 local managed = nil				-- guild-level data, built on first use
@@ -1016,16 +1032,18 @@ end
 M.PSS_EnsureManagedRules = ensureManagedRules
 
 -- Upgrade step 12 (3.9.0.165): load the lists and retire the managed guild
--- rules that are no longer shipped, emptying the rest (the community part,
--- P.Retire). Returns rules removed, members removed (0, 0 when no saved
--- rule is managed, or the Communities addon cannot load: nothing changes).
+-- rules that are no longer shipped; the rest keep only the stored members
+-- that hold the player's own note or choices (3.9.1.178; the community part,
+-- P.Retire). Returns rules removed, members removed, members kept (0, 0, 0
+-- when no saved rule is managed, or the Communities addon cannot load:
+-- nothing changes).
 function M.PSS_RetireManagedGuilds()
 	local any = false
 	for _, g in pairs(PourSocialScoreDB and PourSocialScoreDB.guildData or {}) do
 		if type(g) == "table" and g.managed then any = true break end
 	end
-	if not any then return 0, 0 end		-- nothing to retire: the lists stay unloaded
-	if not ensureManagedData() then return 0, 0 end
+	if not any then return 0, 0, 0 end		-- nothing to retire: the lists stay unloaded
+	if not ensureManagedData() then return 0, 0, 0 end
 	return part().Retire()
 end
 

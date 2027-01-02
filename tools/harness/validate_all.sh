@@ -502,6 +502,24 @@ echo "$out" | sed 's/^PASS communities shipped$/PASS communities shipped (a 3.9.
 echo "$out" | grep -q "PASS communities shipped" || fail=1
 fi
 
+# step 17 (3.9.1.178): Forever names saved "First Last-<own surname>" are
+# repaired with identical counters; a second login changes nothing; a
+# character without a surname changes nothing
+if section "surname repair"; then
+sr="env PSS_FLAVOUR=forever PSS_REALM_LATE=never"
+out=$($sr PSS_SURNAME=News lua5.1 "$here/run.lua" . "$here/fixtures/surname_realm_sv.lua" "$work/sr-1.lua" "$here/check_surname_repair.lua" 2>&1)
+echo "$out" | grep -E "PASS|FAIL"
+echo "$out" | grep -q "^PASS surname repair repair" || fail=1
+echo "$out" | grep -q "4 name(s) saved with your surname as their realm repaired" && echo "$out" | grep -q "2 member name(s) saved with your surname as their realm repaired" || { echo "FAIL surname repair: no report line"; fail=1; }
+out=$($sr PSS_SURNAME=News PSS_SR_CASE=again lua5.1 "$here/run.lua" . "$work/sr-1.lua" - "$here/check_surname_repair.lua" 2>&1)
+echo "$out" | grep -E "PASS|FAIL"
+echo "$out" | grep -q "^PASS surname repair again" || fail=1
+echo "$out" | grep -q "surname as their realm" && { echo "FAIL surname repair: the second login reported a repair"; fail=1; }
+out=$($sr PSS_SR_CASE=nosur lua5.1 "$here/run.lua" . "$here/fixtures/surname_realm_sv.lua" - "$here/check_surname_repair.lua" 2>&1)
+echo "$out" | grep -E "PASS|FAIL"
+echo "$out" | grep -q "^PASS surname repair nosur" || fail=1
+fi
+
 # packed lists (3.0 Step 5.1): the same members as the unpacked dev16 list
 if section "packed lists"; then
 git show ba5483a:PourSocialScore_Communities/PSS_GuildIgnore_Managed.lua > "$work/managed-dev16.lua"
@@ -907,6 +925,9 @@ if [ -n "$PSS_REAL_SAVES" ]; then
 		out=$($fe lua5.1 "$here/run.lua" . "$sv" - "$here/check_names.lua" 2>&1 | grep -v '^|cff')
 		echo "$out" | grep -E "names:|PASS|FAIL"
 		echo "$out" | grep -q "PASS names" || fail=1
+		out=$($fe lua5.1 "$here/run.lua" . "$sv" - "$here/check_surname_real.lua" 2>&1 | grep -v '^|cff')
+		echo "$out" | grep -E "PASS|FAIL"
+		echo "$out" | grep -q "PASS surname real" || fail=1
 		out=$($fe lua5.1 "$here/run.lua" . "$work/real-2.lua" - "$here/check_viewquery.lua" 2>&1 | grep -v '^|cff')
 		echo "$out"
 		echo "$out" | grep -q "PASS viewquery" || fail=1

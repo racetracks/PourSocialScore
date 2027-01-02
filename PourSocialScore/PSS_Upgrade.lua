@@ -213,6 +213,36 @@ local function camelotRepair()
 	if #maybe > 0 then M.ShowMsg(L["UPG_CAMELOT_MAYBE"]:format(#maybe, table.concat(maybe, ", "))) end
 end
 
+-- Step 17: this character's surname on Forever ("Woke News": "News"), nil on
+-- any other client or a character without one
+local function ownSurname()
+	if not (isCamelot() and UnitName) then return nil end
+	local _, sn = UnitName("player")
+	if type(sn) ~= "string" or (M.PSS_IsSecret and M.PSS_IsSecret(sn)) or sn == "" then return nil end
+	return sn
+end
+
+-- is anything saved as "First Last-<sn>" (a player, a removed name, a member)?
+local function surnameSaved(sn)
+	local tail = "-" .. sn:lower()
+	local function bad(name)
+		return type(name) == "string" and #name > #tail and name:sub(-#tail):lower() == tail and name:find("^%S+ %S+%-") ~= nil
+	end
+	local sv = PourSocialScoreDB
+	for _, e in ipairs(type(sv.list) == "table" and sv.list or {}) do
+		if type(e) == "table" and bad(e.name) then return true end
+	end
+	for _, name in ipairs(type(sv.delList) == "table" and sv.delList or {}) do
+		if bad(name) then return true end
+	end
+	for _, g in pairs(type(sv.guildData) == "table" and sv.guildData or {}) do
+		for k in pairs(type(g) == "table" and type(g.members) == "table" and g.members or {}) do
+			if bad(k) then return true end
+		end
+	end
+	return false
+end
+
 -- Step 11's move of PSS_CharDB (3.6.x, this character's addon profiles) into the
 -- account-wide owned keys (PourSocialScore_Libraries, PSS_AddonsQuery.lua)
 local retryDeclared = false
@@ -613,7 +643,10 @@ local STEPS = {
 	-- members (the author, 2026-12-31). The lists load once, the managed
 	-- guild rules no longer shipped are removed with their saved data, and
 	-- the rest lose their stored members and "left the guild" marks; their
-	-- rule settings stay (PSS_CommunityLogic.lua, P.Retire). Safe to run twice.
+	-- rule settings stay (PSS_CommunityLogic.lua, P.Retire). From 3.9.1.178
+	-- (the author, 2027-01-01) a stored member of a shipped guild that holds
+	-- the player's note or choices stays, without the fields the list gives
+	-- (guild, whenBlocked, _managed). Safe to run twice.
 	{
 		id = 12,
 		parts = {
@@ -621,9 +654,10 @@ local STEPS = {
 				feature = "managed",
 				data = function()
 					if not M.PSS_RetireManagedGuilds then return false end
-					local rules, members = M.PSS_RetireManagedGuilds()
+					local rules, members, kept = M.PSS_RetireManagedGuilds()
 					tally("managed", "retired", rules)
 					tally("managed", "members", members)
+					tally("managed", "kept", kept)
 				end,
 			},
 		},
@@ -663,9 +697,10 @@ local STEPS = {
 				feature = "managed",
 				data = function()
 					if not M.PSS_RetireManagedGuilds then return false end
-					local rules, members = M.PSS_RetireManagedGuilds()
+					local rules, members, kept = M.PSS_RetireManagedGuilds()
 					tally("managed", "retired", rules)
 					tally("managed", "members", members)
+					tally("managed", "kept", kept)
 				end,
 			},
 		},
@@ -771,6 +806,33 @@ local STEPS = {
 					local members, rules = M.PSS_CleanOwnManaged()
 					tally("managed", "own", members)
 					tally("managed", "ownRules", rules)
+				end,
+			},
+		},
+	},
+	-- 17 (3.9.1.178): on Forever before 3.9.1.177, a client that gave no realm
+	-- let PSS take the character's own surname as the realm, so names added
+	-- were saved "First Last-<surname>" and never matched (the author,
+	-- 2027-01-01, "Repair entries"). Saved players, removed names and guild
+	-- members stored that way, with the tail one of the account's own
+	-- characters' surnames, lose the tail (PSS_Camelot.lua,
+	-- M.PSS_RepairSurnameRealms); counts merge, nothing is counted twice. A
+	-- character's surname is known only while it is logged in, so the step
+	-- runs at every login: one pass over the saved names, and nothing loads
+	-- unless one ends in this character's surname. Safe twice.
+	{
+		id = 17,
+		always = true,
+		parts = {
+			{
+				feature = "players",
+				data = function()
+					local sn = ownSurname()
+					if not (sn and surnameSaved(sn)) then return end
+					if not (M.PSS_Need and M.PSS_Need("Libraries") and M.PSS_RepairSurnameRealms) then return false end
+					local members, players = M.PSS_RepairSurnameRealms(sn)
+					tally("guilds", "surname", members)
+					tally("players", "surname", players)
 				end,
 			},
 		},
@@ -989,9 +1051,9 @@ end
 ------------------------------------------------------------------------
 local PHRASES = {
 	filters = { "reset", "lists", "ids", "customIds", "unlinked", "unusable" },
-	players = { "lists", "renamed", "camelot", "listRecords", "listDuplicates", "toGuilds", "tidied", "declines", "blizzardTicks", "flags", "noRealm" },
-	guilds = { "scanFields", "camelot", "capped", "unusable" },
-	managed = { "rules", "retired", "members", "subrules", "merged", "own", "ownRules" },
+	players = { "lists", "renamed", "camelot", "listRecords", "listDuplicates", "toGuilds", "tidied", "declines", "blizzardTicks", "flags", "noRealm", "surname" },
+	guilds = { "scanFields", "camelot", "surname", "capped", "unusable" },
+	managed = { "rules", "retired", "members", "kept", "subrules", "merged", "own", "ownRules" },
 	history = { "formats", "tidied" },
 	options = { "switchedOff", "places", "unusable" },
 	addons = { "moved", "kept" },
