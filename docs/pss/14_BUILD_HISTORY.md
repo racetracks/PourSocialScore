@@ -48,6 +48,19 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 ## Builds
 <!-- builds: newest first; tools/build_history.py roll writes here -->
 
+### 3.9.1.178 - Managed Communities: your notes on Olympus members kept; Forever: names saved with your surname as their realm repaired
+
+- Branch: `claude/laughing-johnson-df5f77`; [PR #302](https://github.com/racetracks/PourSocialScore/pull/302).
+- What changed and why: the author accepted the three items on 2027-01-01 (scratch [prompt 01](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2027/01/01/23-19-35-Fri-laughing-johnson-df5f77/prompts/01.md), [handoff](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/.next/NEXT.md)). (1) `tools/harness/check_managed_real.lua`: since 3.9.1.174 the list ships 53 guilds, so a real save keeps one olympus rule per shipped guild (read from `PourSocialScore_Communities/PSS_Olympus_Members.lua`), each with no marks and no stored member but those the player gave a note or choices. (2) Upgrade step 12 (`P.Retire`, `PourSocialScore_Communities/PSS_CommunityLogic.lua`; step 14 calls it too): a stored member of a shipped guild that holds a note, a W I G P C choice or an exception stays, without its guild (when it names the rule's), the shipped mark and a listed member's date (`G.dropShippedMarks`, `PourSocialScore/PSS_GuildIgnoreList.lua`); the rest still go. `check_names.lua` failed on the 3.8.0.139 and later real saves because the rule's name there is "OLYMPUS XXVI" and the list's "Olympus XXVI": `sparseMember` now drops a managed member's guild in any spelling. Report lines `UPG_managed_members` (reworded) and `UPG_managed_kept`. (3) Upgrade step 17 (`PourSocialScore/PSS_Upgrade.lua`; `M.PSS_RepairSurnameRealms`, `PourSocialScore_Libraries/PSS_Camelot.lua`): on Forever, list entries and their records, removed names and guild members saved "First Last-<surname>" lose the tail when it is this character's surname or one of the account's character entities' (`PSS_OptionsDB.ent`); a twin merges (counts added), block lines and recent counts move (`History.RenameOwner`). It runs at every login (the surname is known only while that character is logged in, like step 11; `check_upgrade_steps.lua` allows 17), and loads Libraries only when a saved name ends in this character's surname: 0.026 ms per login without a match (measured, harness). Report lines `UPG_players_surname`, `UPG_guilds_surname`. Sizes (`luac -s`): `PSS_Upgrade.lua` +1,657 bytes, `PSS_GuildIgnoreList.lua` +479, `PSS_Localization.lua` +314 (core); `PSS_CommunityLogic.lua` +1,029, `PSS_Camelot.lua` +3,775 (on demand).
+- Docs updated: 06, this entry, `history.txt`, `docs/pss/07_HARNESS.md` (Shipped lists, changelog), `docs/pss/01_HANDOVER.md` (names with a surname); scratch `documents/code-map/05_Detailed_Design.md` (section 8).
+- Tests run: rules check passed; `validate_all.sh` with the 24 real saves from scratch and the scratch gate: 2,666 PASS, 6 FAIL, 0 SKIP (the 6 are the known `jrn` `jrnoffbytes` on five pre-3.5 saves; `origin/main` since 3.9.1.175 also failed `check_managed_real` and `check_names`, now PASS on all 24); `check_communities_shipped` (kept members) fails 5 checks on `origin/main` and passes; `check_surname_repair.lua` (new) fails 4 checks on `origin/main` and passes in its three cases; `check_surname_real.lua` (new) PASS on all 24 real saves (up to 84 names planted per save, counts identical); `tui_compare.sh`: window identical to `origin/main` (169 steps).
+- Not shown by the simulation: how the Forever client gives `UnitName("player")`'s second value on every character (the surname, as 3.9.1.177 found); the author's own saves with "-News" names (no real save on scratch has one: the repair is proven by `check_surname_repair.lua` and by planting "-News" on every two-word name of each real save).
+- In-game checks: CHK-00279 and CHK-00280 on Forever ([checks](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2027/01/01/23-19-35-Fri-laughing-johnson-df5f77/checks.md), [TestKit string](https://github.com/racetracks/Pour-Social-Score_Scratch/blob/main/temp/2027/01/01/23-19-35-Fri-laughing-johnson-df5f77/testkit-3.9.1.178.txt)).
+
+### 3.9.1.177 (from 06 Now)
+
+**3.9.1.177, Forever: names are no longer listed with your character's surname as their realm (branch `claude/forever-surname-realm`, PR #301):** on Forever the realm APIs give "" and the identity fallback took `UnitFullName("player")`'s second value, your surname, as the realm (`PourSocialScore/PSS_Globals.lua`, `M.PSS_ReadIdentity`); names added then are stored "First Last-<surname>" and do not block; repair of those entries waits on the author's OK; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
+
 ### 3.9.1.177 - Forever: names are no longer listed with your character's surname as their realm
 
 - Branch: `claude/forever-surname-realm`; [PR #301](https://github.com/racetracks/PourSocialScore/pull/301).
@@ -83,33 +96,8 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 - Not shown by the simulation: real chat from listed players on Forever.
 - In-game checks: O5 on Forever (rule on: a listed name is filtered whatever realm suffix chat shows; rule off: the member addon is not loaded).
 
-### 3.9.1.174 (from 06 Now)
-
-**3.9.1.174, Managed Communities: the Asmongold lists are back in PourSocialScore_Communities; PourSocialScore_Communities_Olympus retired (branch `claude/olympus-o4-sync`, PR #298):** member lists and logic in `PourSocialScore_Communities` again, folder retired (the author, 2027-01-01), so the sync's data PR fills `PourSocialScore_Communities/PSS_Olympus_Members.lua`; with 3.9.1.173 (weekly workflow) in the same PR; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
-
-### 3.9.1.174 - Managed Communities: the Asmongold lists are back in PourSocialScore_Communities; PourSocialScore_Communities_Olympus retired
-
-- Branch: `claude/olympus-o4-sync`; [PR #298](https://github.com/racetracks/PourSocialScore/pull/298).
-- What changed and why: the author, 2027-01-01 (this session, scratch `temp/2027/01/01/07-48-00-Fri-olympus-o4-sync/prompts/02.md`): "migrate the data and the logic back into the communities addon. dont include it in the the olympus addon anymore. plan to decom the olympus addon before the PR is raised". `PSS_Olympus_Members.lua` moved to `PourSocialScore_Communities/` (TOC list `tools/toc/manifest.txt`); `PourSocialScore_Communities_Olympus/` removed with its manifest entry (`tools/packaging/addons.json`, `check_manifest.py` CORE); the group descriptor drops `addon` (`PourSocialScore/PSS_Communities.lua`; the loader `ensureManagedData`, `PourSocialScore/PSS_GuildIgnoreList.lua:943`, needs no change: a group without `addon` is loaded with `PourSocialScore_Communities`); builder `DATA_OUT` and fixtures regenerated (`tools/PSS_BuildManaged.lua`); `olympus-sync.yml` writes the new path, and a push of the build branch is now a dry run (no data PR before the decom is on `main`). Rule P6: six frozen names (`docs/pss/02_RULES.md`). No save change.
-- Docs updated: `docs/pss/02_RULES.md` P6, `01_HANDOVER.md` managed lists, `07_HARNESS.md#changelog`, `tools/olympus/README.md`, `readme.txt`, 06, this entry.
-- Tests run: rules check passed; `validate_all.sh` with the real saves and the scratch gate: 2,639 PASS, 6 FAIL, 0 SKIP (the same pre-existing `jrn` `jrnoffbytes` on five pre-3.5 saves as on `origin/main`); `check_communities_shipped` on the sync's filled list fails 10 checks without `fixtures/managed-olympus-empty.lua` and passes with it; `tui_compare.sh`: only the AddOns tab differs, as intended ("24 addons, 19 on" for "25 addons, 20 on", one row fewer); the sync dry run on GitHub (see the PR).
-- Not shown by the simulation: an old `AddOns\PourSocialScore_Communities_Olympus` folder left on disk by 3.9.1.168 to 3.9.1.173 (nothing loads it; the player deletes it).
-- In-game checks: on Forever, delete `AddOns\PourSocialScore_Communities_Olympus`; with the Asmongold rule off, `PourSocialScore_Communities` is not loaded; turn it on: it loads, no Lua error, the Guilds tab lists OLYMPUS (no members until the data PR). The data build's CHK-00277 and CHK-00278 follow (O5).
-
-### 3.9.1.173 (from 06 Now)
-
-**3.9.1.173, Olympus sync O4: weekly workflow (branch `claude/olympus-o4-sync`, PR #298):** `.github/workflows/olympus-sync.yml` (Mondays and by hand) fetches, guards, builds, checks and opens a data PR from `olympus-sync/<date>`; no player change; the details are in the build history (`docs/pss/14_BUILD_HISTORY.md`).
-
-### 3.9.1.173 - Olympus sync O4: weekly workflow
-
-- Branch: `claude/olympus-o4-sync`; [PR #298](https://github.com/racetracks/PourSocialScore/pull/298).
-- What changed and why: plan O4 (scratch `temp/2026/12/31/12-05-00-Thu-magical-euler-owjibc/olympus-sync/README.md#44-the-action`). New `.github/workflows/olympus-sync.yml`: Mondays and by hand, fetch, guard, build, sizes, next build, checks, PR from `olympus-sync/<date>`; no change, no PR (steps: `tools/olympus/README.md#workflow`). `tools/olympus/record_build.py` fills the sync build's history, 06 and 14 stubs; `tools/build_history.py archive` moves the oldest 14 entries out past 30,000 bytes; `tools/versions.py` `next` honours `PSS_AFTER_BUILD` (a sync build skips open PRs' builds); `rules.yml` gains `workflow_dispatch` with a `pr` input (a PR opened with the workflow token starts no CI). No addon code change.
-- Docs updated: `tools/olympus/README.md#workflow`, 06, this entry; scratch plan stage table (O4 row).
-- Tests run: rules check passed; `validate_all.sh` with the real saves from scratch and the scratch gate: 2,639 PASS, 6 FAIL, 0 SKIP (the 6 are `jrn` `jrnoffbytes` on five pre-3.5 real saves, the same 5 on `origin/main`); `tui_compare.sh`: window identical to `origin/main` (169 steps); the sync pipeline offline on the recorded replies (fetch, guard, build, sizes, `bump_version.sh` with `PSS_AFTER_BUILD`, `record_build.py`, `build_history.py archive`, rules check).
-- Not shown by the simulation: the live API run and the PR steps run only on GitHub (the first live run: the push of this branch).
-- In-game checks: none for this build (no player change); the data build's checks CHK-00277 and CHK-00278 (O5) are in its PR.
-
 ## Older history
+- 3.9.1.173 to 3.9.1.174: [`reference/14_build-history-3.9.1.173-to-3.9.1.174.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.1.173-to-3.9.1.174.md)
 - 3.9.1.172 to 3.9.1.172: [`reference/14_build-history-3.9.1.172-to-3.9.1.172.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.1.172-to-3.9.1.172.md)
 - 3.9.1.170 to 3.9.1.171: [`reference/14_build-history-3.9.1.170-to-3.9.1.171.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.1.170-to-3.9.1.171.md)
 - 3.9.1.168 to 3.9.1.169: [`reference/14_build-history-3.9.1.168-to-3.9.1.169.md`](https://github.com/racetracks/PourSocialScore/blob/main/docs/pss/reference/14_build-history-3.9.1.168-to-3.9.1.169.md)
@@ -132,6 +120,7 @@ The approvals behind the E1 / E9 Overrides row of `02_RULES.md` section 12, move
 ## Changelog
 | Date | Reference | Change |
 | --- | --- | --- |
+| 2027-01-02 | 3.9.1.178: build history over 30,000 bytes | entries 3.9.1.173 to 3.9.1.174 moved word for word to `reference/14_build-history-3.9.1.173-to-3.9.1.174.md` (size cap) |
 | 2027-01-01 | 3.9.1.177, branch claude/forever-surname-realm | entries 3.9.1.172 to 3.9.1.172 moved word for word to `reference/14_build-history-3.9.1.172-to-3.9.1.172.md` (size cap) |
 | 2027-01-01 | 3.9.1.174, branch claude/olympus-o4-sync | entries 3.9.1.170 to 3.9.1.171 moved word for word to `reference/14_build-history-3.9.1.170-to-3.9.1.171.md` (size cap) |
 | 2027-01-01 | 3.9.1.173, branch claude/olympus-o4-sync | entries 3.9.1.168 to 3.9.1.169 moved word for word to `reference/14_build-history-3.9.1.168-to-3.9.1.169.md` (size cap) |

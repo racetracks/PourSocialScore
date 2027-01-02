@@ -26,7 +26,9 @@ for i, step in ipairs(steps) do
 		check(features[part.feature], ("step %d part %d: feature %s"):format(i, j, tostring(part.feature)))
 		check(type(part.fields) == "function" or type(part.data) == "function", ("step %d part %d does nothing"):format(i, j))
 	end
-	check(i == 1 or i == 11 or not step.always, ("step %d runs every login"):format(i))
+	-- every login: 1 (the 2.0 login pass), 11 and 17 (what they repair is known only while
+	-- that character is logged in: its PSS_CharDB, its surname; baseline D8's login tidy-up)
+	check(i == 1 or i == 11 or i == 17 or not step.always, ("step %d runs every login"):format(i))
 end
 local retired = {}
 for _, k in ipairs(M.PSS_UPGRADE_RETIRED) do

@@ -321,34 +321,72 @@ end
 
 -- Upgrade step 12 (3.9.0.165): a saved managed guild rule whose guild is no
 -- longer shipped is removed with all its saved data (M.PSS_RemoveGuild); the
--- shipped ones keep their rule and settings but lose their stored members
--- and "left the guild" marks (the lists ship empty). A rule of a group this
--- version does not know is kept untouched. Returns rules removed, members
--- removed. Safe to run twice.
+-- shipped ones keep their rule and settings and lose their "left the guild"
+-- marks. Their stored members (3.9.1.178, the author, 2027-01-01): one that
+-- holds a note or a choice of the player's own (W I G P C, an exception)
+-- stays, without the fields the list gives back (its guild when it is the
+-- rule's, the shipped mark, and for a listed member its date); the rest go
+-- (the list gives them). A rule of a group this version does not know is
+-- kept untouched. Returns rules removed, members removed, members kept that
+-- lost such a field (a second run finds none). Safe to run twice.
+local OWN_FLAGS = { "excludedGroup", "excludedGuildInvite", "excludedWhispers", "excludedChat" }
+local function ownChoice(mm)
+	if type(mm) ~= "table" then return false end
+	if type(mm.note) == "string" and mm.note ~= "" then return true end
+	if type(mm.block) == "table" and next(mm.block) ~= nil then return true end
+	if type(mm.opts) == "table" and next(mm.opts) ~= nil then return true end
+	for _, f in ipairs(OWN_FLAGS) do
+		if mm[f] == true then return true end
+	end
+	return false
+end
 function P.Retire()
 	local data = PourSocialScoreDB and PourSocialScoreDB.guildData
-	if type(data) ~= "table" then return 0, 0 end
+	if type(data) ~= "table" then return 0, 0, 0 end
 	local m = G.guildLevel()
-	local gone, members = {}, 0
+	local gone, members, kept, changed = {}, 0, 0, false
 	for key, g in pairs(data) do
 		if type(g) == "table" and g.managed and m.groups[g.managed] then
-			for _ in pairs(type(g.members) == "table" and g.members or {}) do members = members + 1 end
 			if m.groupOf[key] == nil then
+				for _ in pairs(type(g.members) == "table" and g.members or {}) do members = members + 1 end
 				gone[#gone + 1] = key
 			else
-				g.members = {}
+				local keep = {}
+				for k, mm in pairs(type(g.members) == "table" and g.members or {}) do
+					if ownChoice(mm) then
+						local ck, did = G.memberCanon(mm, k), false
+						local gk = mm.guild ~= nil and G.normalizeGuild(mm.guild)
+						if gk and (gk == key or gk == G.normalizeGuild(g.name)) then
+							mm.guild = nil
+							did = true
+						end
+						if mm.whenBlocked ~= nil and (mm.whenBlocked == "Managed list" or (ck and P.ShippedOf(ck) == key)) then
+							mm.whenBlocked = nil
+							did = true
+						end
+						if G.dropShippedMarks(mm) then did = true end
+						keep[k] = mm
+						if did then
+							kept = kept + 1
+							changed = true
+						end
+					else
+						members = members + 1
+					end
+				end
+				g.members = keep
 				g.managedGone = nil
 			end
 		end
 	end
 	table.sort(gone)
 	for i = 1, #gone do M.PSS_RemoveGuild(gone[i]) end
-	if #gone > 0 or members > 0 then
+	if #gone > 0 or members > 0 or changed then
 		for ck in pairs(vkeep) do vkeep[ck] = nil end
 		G.bumpMemberCount()
 		if M.PSS_MarkGuildIndexDirty then M.PSS_MarkGuildIndexDirty() end
 	end
-	return #gone, members
+	return #gone, members, kept
 end
 
 -- Logout: changed shipped members are written into the guild record;
